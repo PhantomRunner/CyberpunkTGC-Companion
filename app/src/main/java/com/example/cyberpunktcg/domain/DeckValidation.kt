@@ -25,6 +25,7 @@ internal data class CardOwnershipWarning(val cardName: String, val required: Int
 internal data class DeckValidation(
     val legendCount: Int,
     val mainCount: Int,
+    val sideCount: Int,
     val ramLimits: Map<CardColor, Int?>,
     val allowedColors: Set<CardColor>,
     val colorWarnings: List<Card>,
@@ -40,8 +41,9 @@ internal data class DeckValidation(
     val missingCount: Int get() = ownershipWarnings.sumOf { it.required - it.owned }
     val hasLegendCountWarning: Boolean get() = legendCount != 3
     val hasMainCountWarning: Boolean get() = mainCount !in 40..50
+    val hasSideWarning get() = sideCount != 0 && sideCount != 7
     val hasWarnings: Boolean
-        get() = hasLegendCountWarning || hasMainCountWarning || duplicateLegendNames.isNotEmpty() ||
+        get() = hasLegendCountWarning || hasMainCountWarning || hasSideWarning || duplicateLegendNames.isNotEmpty() ||
             copyWarnings.isNotEmpty() || legendsInMain.isNotEmpty() || colorWarnings.isNotEmpty() || ramWarnings.isNotEmpty() ||
             hasUnknownRam || ownershipWarnings.isNotEmpty()
 }
@@ -72,7 +74,7 @@ internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<St
     // Find the cards by ID before checking rules that need their stats or types.
     val cardsById = cards.associateBy { it.id }
     val legends = deck.legendIds.mapNotNull { cardsById[it] }.filter { it.type == CardType.LEGEND }
-    val mainCards = deck.items.mapNotNull { cardsById[it.cardId] }
+    val mainCards = deck.allItems.mapNotNull { cardsById[it.cardId] }
         .filter { it.type != CardType.LEGEND }.distinctBy { it.id }
     val limits = calculateRamLimits(legends)
     val allowedColors = selectedLegendColors(deck, cards)
@@ -81,7 +83,7 @@ internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<St
         card != null && card.type != CardType.LEGEND
     }.sumOf { it.quantity }
     val copyWarnings = mainCards.distinctBy { it.name to it.subtitle }.mapNotNull { card ->
-        val quantity = countCardCopies(deck.items, cards, card)
+        val quantity = countCardCopies(deck.allItems, cards, card)
         if (quantity > 3) CardCopyWarning(card.name, card.subtitle, quantity) else null
     }
 
@@ -95,12 +97,13 @@ internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<St
     return DeckValidation(
         legendCount = legends.size,
         mainCount = mainCount,
+        sideCount = deck.sideCount,
         ramLimits = limits,
         allowedColors = allowedColors,
         colorWarnings = mainCards.filter { it.color !in allowedColors },
         duplicateLegendNames = legends.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys.toList(),
         copyWarnings = copyWarnings,
-        legendsInMain = deck.items.mapNotNull { cardsById[it.cardId] }
+        legendsInMain = deck.allItems.mapNotNull { cardsById[it.cardId] }
             .filter { it.type == CardType.LEGEND }.distinctBy { it.id },
         ramWarnings = ramWarnings,
         hasUnknownRam = legends.any { it.ram == null } || mainCards.any { it.ram == null },
@@ -124,7 +127,7 @@ internal fun missingCopies(
     val required = linkedMapOf<String, Int>()
     for (deck in decks) {
         deck.legendIds.forEach { id -> required[id] = (required[id] ?: 0) + 1 }
-        deck.items.forEach { item ->
+        deck.allItems.forEach { item ->
             required[item.cardId] = (required[item.cardId] ?: 0) + item.quantity
         }
     }

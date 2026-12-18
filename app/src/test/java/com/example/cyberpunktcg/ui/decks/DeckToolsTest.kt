@@ -8,6 +8,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import com.example.cyberpunktcg.domain.transfer
+import com.example.cyberpunktcg.domain.validateDeck
 
 class DeckToolsTest {
     @get:Rule val modelRule = DecksTestRule()
@@ -57,5 +59,37 @@ class DeckToolsTest {
         assertFalse(preview.canSave)
         assertEquals(2, preview.issues.single().choices.size)
         assertTrue(previewDeck("1x Test 1 [alt]", alternatives, owned, "Draft").canSave)
+    }
+
+    @Test fun sectionsAndLimitsAreSharedWhileRowsRemainDistinct() {
+        val copy = deck.copy(sideboard = listOf(DeckItem("demo2", 1)))
+        val text = deckShareText(copy) { id -> cards.single { it.id == id } }
+        assertFalse(text.contains("demo2"))
+        val preview = previewDeck(text, cards, owned, "Fallback")
+        assertTrue(preview.canSave)
+        assertTrue(preview.checks.hasSideWarning)
+        assertEquals(2, preview.checks.mainCount)
+        assertEquals(copy, preview.deck.copy(id = "a"))
+        assertTrue(missingCopies(listOf(copy), cards, owned).isEmpty())
+        assertEquals(3, missingCopies(listOf(copy, copy), cards, owned).last().required - 3)
+        assertFalse(previewDeck(text + "\n1 Test 1", cards, owned, "Fallback").canSave)
+        assertFalse(previewDeck("// Sideboard (1)\n1 demo1", cards, owned, "Fallback").canSave)
+        val legacy = previewDeck("Old\n\nLegends (1)\n1 × demo1\nMain (2)\n2 × Test 1 [demo2]", cards, owned, "x")
+        assertTrue(legacy.canSave)
+        assertEquals(deck.copy(id = "", name = "Old"), legacy.deck)
+        assertFalse(validateDeck(deck, cards).hasSideWarning)
+    }
+
+    @Test fun fullSideboardExchangesTwoCopiesInOneOperation() {
+        val base = deck.copy(items = listOf(DeckItem("a", 2), DeckItem("b", 2)),
+            sideboard = listOf(DeckItem("b", 1), DeckItem("c", 3), DeckItem("d", 3)))
+        assertEquals(base, base.transfer("a", false))
+        assertEquals(base, base.transfer("a", false, "missing"))
+        val changed = base.transfer("a", false, "b")
+        assertEquals(listOf(DeckItem("a", 1), DeckItem("b", 3)), changed.items)
+        assertEquals(7, changed.sideCount)
+        assertEquals(4, changed.mainCardCount)
+        assertFalse(validateDeck(changed, cards).hasSideWarning)
+        assertEquals(3, changed.transfer("a", true).allItems.first { it.cardId == "b" }.quantity)
     }
 }

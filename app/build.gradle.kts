@@ -70,8 +70,8 @@ android {
         minSdk = 24
         targetSdk = 36
         val candidate = providers.gradleProperty("releaseCandidate").orNull == "true"
-        versionCode = if (candidate) 1 else 2
-        versionName = if (candidate) "1.0.0-rc.1" else "1.0.0"
+        versionCode = if (candidate) 3 else 4
+        versionName = if (candidate) "1.1.0-rc.1" else "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -107,6 +107,8 @@ android {
     }
 
     val catalogAssets = catalogAssetsDir.orNull
+    // Optional local reference lists are test-only and never enter an application APK.
+    sourceSets.named("androidTest") { assets.srcDir(rootProject.file("local-assets/qa")) }
     sourceSets.named("main") {
         assets.srcDir(layout.buildDirectory.dir("generated/companionNotices"))
     }

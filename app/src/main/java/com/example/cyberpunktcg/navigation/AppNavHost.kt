@@ -159,12 +159,13 @@ internal fun AppNavHost(
                 legends = decksViewModel.legends,
                 onlyOwned = decksViewModel.onlyOwned,
                 onToggleOwned = decksViewModel::toggleOwned,
-                onRemoveIncompatible = { deckId?.let(decksViewModel::removeIncompatible) },
-                onRemoveCard = { card -> deckId?.let { decksViewModel.removeCard(it, card) } },
+                onRemoveIncompatible = { side -> deckId?.let { decksViewModel.removeIncompatible(it, side) } },
+                onTransfer = { id, side, other -> deckId?.let { decksViewModel.transfer(it, id, side, other) } },
+                onRemoveCard = { card, side -> deckId?.let { decksViewModel.removeCard(it, card, side) } },
                 ownedQuantity = decksViewModel::ownedQuantity,
                 mainCards = decksViewModel.mainCards,
                 isSaving = decksViewModel.isSaving,
-                onAddCards = { deckId?.let { navController.navigate(deckCardsRoute(it)) { launchSingleTop = true } } },
+                onAddCards = { side -> deckId?.let { navController.navigate(deckCardsRoute(it, side)) { launchSingleTop = true } } },
                 onPreview = { deckId?.let { navController.navigate(deckPreviewRoute(it)) { launchSingleTop = true } } },
                 onOpenCard = { cardId ->
                     deckId?.let { navController.navigate(deckCardDetailsRoute(it, cardId)) { launchSingleTop = true } }
@@ -181,7 +182,8 @@ internal fun AppNavHost(
         deckDestination(
             destination = AppDestination.DeckCards,
             decksViewModel = decksViewModel,
-            arguments = listOf(navArgument("deckId") { type = NavType.StringType }),
+            arguments = listOf(navArgument("deckId") { type = NavType.StringType },
+                navArgument("side") { type = NavType.BoolType; defaultValue = false }),
         ) { entry ->
             val deckId = entry.arguments?.getString("deckId")
             val deck = decksViewModel.editingDeck(deckId)
@@ -194,7 +196,9 @@ internal fun AppNavHost(
                 } else entry
             }
             val browser: CardBrowserViewModel = viewModel(viewModelStoreOwner = browserOwner, key = "deck_cards")
+            val side = entry.arguments?.getBoolean("side") == true
             DeckCardsScreen(
+                side = side,
                 deck = deck,
                 validation = decksViewModel.validation(deckId),
                 cards = browser.visibleCards(decksViewModel.selectableMainCards(deckId)),
@@ -206,10 +210,10 @@ internal fun AppNavHost(
                 onColorsChange = browser::setSelectedColors,
                 onSortFieldChange = browser::setSortField,
                 onSortDirectionChange = browser::setSortDirection,
-                canAddCard = { cardId -> deckId != null && decksViewModel.canAddCard(deckId, cardId) },
+                canAddCard = { cardId -> deckId != null && decksViewModel.canAddCard(deckId, cardId, side) },
                 ownedQuantity = decksViewModel::ownedQuantity,
-                onAddCard = { cardId -> deckId?.let { decksViewModel.addCard(it, cardId) } },
-                onRemoveCard = { cardId -> deckId?.let { decksViewModel.removeCard(it, cardId) } },
+                onAddCard = { cardId -> deckId?.let { decksViewModel.addCard(it, cardId, side) } },
+                onRemoveCard = { cardId -> deckId?.let { decksViewModel.removeCard(it, cardId, side) } },
                 onBackToDecks = onBackToDecks,
             )
         }

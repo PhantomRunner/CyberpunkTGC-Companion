@@ -3,4 +3,18 @@
     <string name="only_unassigned">Все копии пока без издания. Уточните их в списке выше.</string>
     <string name="assign_one">Отнести 1</string>
     <string name="assign_all">Отнести все (%1$d)</string>
+    <string name="section_total">Здесь %1$d · Всего %2$d/3</string>
+    <string name="side_count">Сайдборд · %1$d/7</string>
+    <string name="side_need">Добавьте ещё %1$d или оставьте сайдборд пустым.</string>
+    <string name="section_conflicts">Несовместимые копии · Основа %1$d · Сайдборд %2$d</string>
+    <string name="move_to_main">Перенести 1 в основу</string>
+    <string name="move_to_side">Перенести 1 в сайдборд</string>
+    <string name="add_side">Добавить в сайдборд</string>
+    <string name="clear_here">Убрать несовместимые здесь (%1$d)</string>
+    <string name="confirm_clear">Убрать несовместимые копии (%1$d)?</string>
+    <string name="stash_unchanged">Стеш останется без изменений.</string>
+    <string name="no_side">Без сайдборда</string>
+    <string name="swap_side">Сайдборд заполнен. Выберите карту для обмена с основой.</string>
+    <string name="no_swap">Нет подходящей карты для обмена.</string>
+    <string name="missing_both">Не хватает на оба раздела · %1$d</string>
 </resources>

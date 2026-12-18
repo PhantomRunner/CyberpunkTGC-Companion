@@ -28,6 +28,9 @@ internal fun DeckEditorMainCard(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     owned: Int,
+    total: Int,
+    side: Boolean,
+    onMove: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
@@ -55,7 +58,11 @@ internal fun DeckEditorMainCard(
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                 )
-                if (quantity > owned) Text(stringResource(R.string.missing_total, quantity - owned))
+                if (total > owned) Text(stringResource(R.string.missing_both, total - owned))
+                androidx.compose.material3.TextButton(onClick = onMove,
+                    enabled = card.id !in validation?.incompatibleIds.orEmpty()) {
+                    Text(stringResource(if (side) R.string.move_to_main else R.string.move_to_side))
+                }
                 androidx.compose.material3.TextButton(onClick = onRemove) {
                     Text(stringResource(R.string.remove_one))
                 }

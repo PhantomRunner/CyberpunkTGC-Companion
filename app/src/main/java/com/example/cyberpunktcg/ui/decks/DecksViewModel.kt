@@ -11,6 +11,9 @@ import com.example.cyberpunktcg.data.model.CardType
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
 import java.util.UUID
+import com.example.cyberpunktcg.domain.adjust
+import com.example.cyberpunktcg.domain.section
+import com.example.cyberpunktcg.domain.transfer
 import com.example.cyberpunktcg.domain.DeckValidation
 import com.example.cyberpunktcg.domain.countCardCopies
 import com.example.cyberpunktcg.domain.validateDeck
@@ -120,11 +123,14 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return mainCards.filter { (!onlyOwned || ownedQuantity(it.id) > 0) && it.fits(selected, limits) }
     }
 
-    fun removeIncompatible(deckId: String) {
+    fun removeIncompatible(deckId: String, side: Boolean? = null) {
         val deck = editingDeck(deckId) ?: return
         val ids = validation(deckId)?.incompatibleIds.orEmpty()
         if (ids.isEmpty()) return
-        workingCopies = workingCopies + (deckId to deck.copy(items = deck.items.filterNot { it.cardId in ids }))
+        workingCopies = workingCopies + (deckId to deck.copy(
+            items = if (side == true) deck.items else deck.items.filterNot { it.cardId in ids },
+            sideboard = if (side == false) deck.sideboard else deck.sideboard.filterNot { it.cardId in ids },
+        ))
         previewOrders = previewOrders - deckId
     }
 
@@ -210,44 +216,38 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         workingCopies = workingCopies + (deckId to deck.copy(legendIds = deck.legendIds - cardId))
     }
 
-    fun cardQuantity(deckId: String, cardId: String): Int {
-        return editingDeck(deckId)?.items?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
-    }
+    fun cardQuantity(deckId: String, cardId: String, side: Boolean = false): Int =
+        editingDeck(deckId)?.section(side)?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
 
-    // The third Legend fixes both colors and per-color RAM limits.
-    fun canAddCard(deckId: String, cardId: String): Boolean {
+    fun canAddCard(deckId: String, cardId: String, side: Boolean = false): Boolean {
         val deck = editingDeck(deckId) ?: return false
+        if (side && deck.sideCount >= 7) return false
         val card = mainCards.firstOrNull { it.id == cardId } ?: return false
         val selected = deck.legendIds.mapNotNull(::findCard)
-        return card.fits(selected, calculateRamLimits(selected)) && countCardCopies(deck.items, cards, card) < 3
+        return card.fits(selected, calculateRamLimits(selected)) && countCardCopies(deck.allItems, cards, card) < 3
     }
 
-    // Keep one line per Main card ID. Adding another copy raises its count.
-    fun addCard(deckId: String, cardId: String) {
-        if (!canAddCard(deckId, cardId)) return
+    fun addCard(deckId: String, cardId: String, side: Boolean = false) {
+        if (!canAddCard(deckId, cardId, side)) return
         val deck = editingDeck(deckId) ?: return
-        val quantity = cardQuantity(deckId, cardId)
-        val items = if (quantity == 0) {
-            deck.items + DeckItem(cardId, 1)
-        } else {
-            deck.items.map { if (it.cardId == cardId) it.copy(quantity = it.quantity + 1) else it }
-        }
-        workingCopies = workingCopies + (deckId to deck.copy(items = items))
-        previewOrders = previewOrders - deckId
+        updateItems(deck.adjust(cardId, side, 1))
     }
 
-    // Remove the card at zero copies. Changing the count also resets Preview order.
-    fun removeCard(deckId: String, cardId: String) {
+    fun removeCard(deckId: String, cardId: String, side: Boolean = false) {
         val deck = editingDeck(deckId) ?: return
-        val items = deck.items.mapNotNull { item ->
-            when {
-                item.cardId != cardId -> item
-                item.quantity > 1 -> item.copy(quantity = item.quantity - 1)
-                else -> null
-            }
-        }
-        workingCopies = workingCopies + (deckId to deck.copy(items = items))
-        previewOrders = previewOrders - deckId
+        updateItems(deck.adjust(cardId, side, -1))
+    }
+
+    fun transfer(deckId: String, id: String, fromSide: Boolean, exchange: String?) {
+        val deck = editingDeck(deckId) ?: return
+        val blocked = validation(deckId)?.incompatibleIds.orEmpty()
+        if (id in blocked || (exchange != null && exchange in blocked)) return
+        updateItems(deck.transfer(id, fromSide, exchange))
+    }
+
+    private fun updateItems(deck: Deck) {
+        workingCopies = workingCopies + (deck.id to deck)
+        previewOrders = previewOrders - deck.id
     }
 
     // Check the draft against the latest cards and counts so warnings stay up to date.

@@ -117,34 +117,44 @@ internal fun DeckPreviewScreen(
                     PreviewNote(stringResource(R.string.no_main_cards))
                 }
             }
-            items(
-                items = selectedMain.chunked(columnCount),
-                key = { row -> "main_${row.first().first.id}" },
-                span = { GridItemSpan(maxLineSpan) },
-            ) { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(spacing),
-                ) {
-                    row.forEach { (card, quantity) ->
-                        key(card.id) {
-                            Column(
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                DeckPreviewCard(card, onOpenCard)
-                                Spacer(Modifier.weight(1f))
-                                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
-                                    Text(
-                                        stringResource(R.string.deck_card_copies, quantity),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
+            for (side in listOf(false, true)) {
+                if (side) {
+                    item(key = "side_heading", span = { GridItemSpan(maxLineSpan) }) {
+                        PreviewHeading(stringResource(R.string.side_count, deck.sideCount))
+                    }
+                }
+                val rows = if (!side) selectedMain else deck.sideboard.mapNotNull { item ->
+                    mainCards.firstOrNull { it.id == item.cardId }?.let { it to item.quantity }
+                }
+                items(
+                    items = rows.chunked(columnCount),
+                    key = { row -> "${side}_${row.first().first.id}" },
+                    span = { GridItemSpan(maxLineSpan) },
+                ) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(spacing),
+                    ) {
+                        row.forEach { (card, quantity) ->
+                            key(card.id) {
+                                Column(
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    DeckPreviewCard(card, onOpenCard)
+                                    Spacer(Modifier.weight(1f))
+                                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
+                                        Text(
+                                            stringResource(R.string.deck_card_copies, quantity),
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    }
                                 }
                             }
                         }
+                        repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

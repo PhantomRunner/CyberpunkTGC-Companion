@@ -3,4 +3,18 @@
     <string name="only_unassigned">Your cards are waiting for edition details above.</string>
     <string name="assign_one">Assign 1</string>
     <string name="assign_all">Assign all (%1$d)</string>
+    <string name="section_total">Here %1$d · Total %2$d/3</string>
+    <string name="side_count">Sideboard · %1$d/7</string>
+    <string name="side_need">Add %1$d more or leave the sideboard empty.</string>
+    <string name="section_conflicts">Incompatible copies · Main %1$d · Sideboard %2$d</string>
+    <string name="move_to_main">Move 1 to main</string>
+    <string name="move_to_side">Move 1 to sideboard</string>
+    <string name="add_side">Add to sideboard</string>
+    <string name="clear_here">Remove incompatible here (%1$d)</string>
+    <string name="confirm_clear">Remove incompatible copies (%1$d)?</string>
+    <string name="stash_unchanged">Your stash will stay unchanged.</string>
+    <string name="no_side">No sideboard</string>
+    <string name="swap_side">Sideboard full. Choose a card to move to main.</string>
+    <string name="no_swap">No compatible card to exchange.</string>
+    <string name="missing_both">Missing across both sections · %1$d</string>
 </resources>

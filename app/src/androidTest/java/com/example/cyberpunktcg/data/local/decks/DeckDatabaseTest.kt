@@ -35,6 +35,35 @@ class DeckDatabaseTest {
         .build().also { database = it }
 
     @Test
+    fun localDeckListRoundTripsThroughBackupAndText() = runBlocking {
+        val assets = instrumentation.context.assets
+        if (com.example.cyberpunktcg.BuildConfig.SAMPLE_CATALOG ||
+            assets.list("").orEmpty().none { it == "stack-reference.txt" }) return@runBlocking
+        val list = assets.open("stack-reference.txt").bufferedReader().use { it.readText() }
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(context.assets.open("collection/catalog.json").bufferedReader().use { it.readText() }))
+        val catalog = deckCatalog(dao.allPrintings())
+        fun parse(source: String): Deck {
+            val parsed = com.example.cyberpunktcg.domain.previewDeck(source, catalog.cards, emptyMap(), "fallback")
+            assertTrue(parsed.issues.toString(), parsed.canSave)
+            return parsed.deck
+        }
+        val original = parse(list)
+        assertEquals(list.lineSequence().first().removePrefix("# "), original.name)
+        assertEquals(listOf(3, 40, 7), listOf(original.legendIds.size, original.mainCardCount, original.sideCount))
+        assertEquals(27, original.legendIds.size + original.allItems.size)
+        assertEquals(5, original.sideboard.count { row -> original.items.any { it.cardId == row.cardId } })
+        db.deckDao().insertWithCards(original.copy(id = "test"), 1)
+        db.restoreBackup(db.readBackup(db.exportBackup()))
+        val restored = db.deckDao().allDecks().single().toDeck()
+        val text = com.example.cyberpunktcg.ui.decks.deckShareText(restored, catalog.cards.associateBy { it.id }::get)
+        assertEquals(original, parse(text))
+        assertEquals(list.trim(), text)
+        assertTrue(dao.allPrintings().none { it.quantity != 0 || it.unassigned != null })
+    }
+
+    @Test
     fun unknownEditionAndSideboardRoundTripWithoutDoubleCounting() = runBlocking {
         val db = open()
         val dao = db.collectionDao()
