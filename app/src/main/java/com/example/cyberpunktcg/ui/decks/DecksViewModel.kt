@@ -36,6 +36,8 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
 
     var cards: List<Card> by mutableStateOf(emptyList())
         private set
+    // Keep an unrecognized list while the player switches tabs to update the catalog.
+    var pendingImport by mutableStateOf("")
     var onlyOwned by mutableStateOf(false)
         private set
 

@@ -24,9 +24,10 @@ internal fun previewDeck(
     val quantities = linkedMapOf<String, Int>()
     val byId = cards.associateBy { it.id }
     val lines = input.lines().withIndex().filter { it.value.isNotBlank() }
-    // Only treat a free-form first line as a title when followed by a section heading.
+    // A native share has a blank line after the title, even when it starts with a number.
     val hasTitle = lines.size >= 2 && heading.matches(lines[1].value.trim()) &&
-        !entry.matches(lines[0].value.trim()) && !heading.matches(lines[0].value.trim())
+        (lines[1].index > lines[0].index + 1 ||
+            (!entry.matches(lines[0].value.trim()) && !heading.matches(lines[0].value.trim())))
     val title = if (hasTitle) lines.first().value.trim() else defaultName
     var section: Boolean? = null
     for ((i, raw) in lines.drop(if (hasTitle) 1 else 0)) {
@@ -46,10 +47,10 @@ internal fun previewDeck(
         val label = row.groupValues[2].trim()
         val id = suffix.find(label)?.groupValues?.get(1)
         val name = label.replace(suffix, "").replace(" — ", ": ")
-        val matches = if (id != null) listOfNotNull(byId[id]) else cards.filter {
-            it.id.equals(name, true) || it.name.equals(name, true) ||
-                (it.name + ": " + it.subtitle).equals(name, true)
-        }
+        fun labelMatches(card: Card) = card.id.equals(name, true) || card.name.equals(name, true) ||
+            (card.name + ": " + card.subtitle).equals(name, true)
+        val matches = if (id != null) listOfNotNull(byId[id]?.takeIf { labelMatches(it) })
+            else cards.filter { labelMatches(it) }
         val card = matches.singleOrNull()
         if (card == null) {
             issues += ImportIssue(i, text, matches)

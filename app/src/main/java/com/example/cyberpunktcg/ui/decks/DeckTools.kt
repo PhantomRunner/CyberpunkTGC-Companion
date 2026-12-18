@@ -78,7 +78,7 @@ internal fun DeckComparison(model: DecksViewModel, close: () -> Unit) {
 
 @Composable
 internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+    val text = model.pendingImport
     var tooLong by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -94,7 +94,7 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                     value = text,
                     onValueChange = {
                         tooLong = it.length > 24000 || it.count { c -> c == '\n' } > 400
-                        if (!tooLong) text = it
+                        if (!tooLong) model.pendingImport = it
                     },
                     modifier = Modifier.fillMaxWidth(), enabled = !busy, minLines = 4, maxLines = 7,
                     placeholder = {
@@ -106,6 +106,9 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                 if (tooLong) Text(stringResource(R.string.import_size), color = MaterialTheme.colorScheme.error)
                 if (model.writeFailed) Text(stringResource(R.string.import_failed), color = MaterialTheme.colorScheme.error)
                 if (text.isNotBlank()) {
+                    TextButton(onClick = { model.pendingImport = ""; tooLong = false }, enabled = !busy) {
+                        Text(stringResource(R.string.clear_search))
+                    }
                     Text(preview.deck.name, style = MaterialTheme.typography.titleMedium)
                     if (preview.issues.isNotEmpty()) {
                         Text(stringResource(R.string.import_issues), color = MaterialTheme.colorScheme.error)
@@ -114,7 +117,7 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                         Text("#${issue.line + 1} · ${issue.text.take(120)}")
                         issue.choices.forEach { card ->
                             TextButton(onClick = {
-                                text = text.lines().mapIndexed { i, line ->
+                                model.pendingImport = text.lines().mapIndexed { i, line ->
                                     if (i == issue.line) line.trimEnd() + " [${card.id}]" else line
                                 }.joinToString("\n")
                             }) { Text("${card.name} ${card.subtitle} · ${card.id}") }
@@ -135,7 +138,10 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                         scope.launch {
                             val deck = model.importDeck(text, fallback)
                             busy = false
-                            if (deck != null) open(deck.id)
+                            if (deck != null) {
+                                model.pendingImport = ""
+                                open(deck.id)
+                            }
                         }
                     }
                 },

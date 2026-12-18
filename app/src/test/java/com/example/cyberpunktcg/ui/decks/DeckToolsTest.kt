@@ -44,6 +44,13 @@ class DeckToolsTest {
         assertEquals(3, model.importDeck("1 Test 1\n2 × Test 1", "Imported")!!.mainCardCount)
     }
 
+    @Test fun numericTitlesRoundTripAndConflictingIdentifiersRequireCorrection() {
+        val named = deck.copy(name = "3 red")
+        val text = deckShareText(named) { id -> cards.single { it.id == id } }
+        assertEquals(named, previewDeck(text, cards, owned, "Fallback").deck.copy(id = "a"))
+        assertFalse(previewDeck("1x Test 1 [demo3]", cards, owned, "Fallback").canSave)
+    }
+
     @Test fun ambiguousSubtitleRequiresChoosingOne() {
         val alternatives = cards + cards[1].copy(id = "alt", subtitle = "other")
         val preview = previewDeck("1x Test 1", alternatives, owned, "Draft")
