@@ -2,6 +2,7 @@ package com.example.cyberpunktcg.data.local.collection
 
 import android.content.Context
 import androidx.room.AutoMigration
+import com.example.cyberpunktcg.data.local.decks.SideboardEntity
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Query
@@ -24,9 +25,10 @@ import java.security.MessageDigest
     entities = [
         CardEntity::class, CardSetEntity::class, CardPrintingEntity::class, OwnedPrintingEntity::class,
         DeckEntity::class, DeckLegendEntity::class, DeckItemEntity::class, CatalogImportEntity::class,
+        SideboardEntity::class, UnassignedEntity::class, ScanSessionEntity::class,
     ],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
     exportSchema = true,
 )
 @TypeConverters(CollectionConverters::class)
@@ -152,6 +154,52 @@ internal abstract class CollectionDao {
 
     @Query("DELETE FROM catalog_import")
     protected abstract suspend fun clearCatalogImport()
+
+    @Query("SELECT * FROM scan_session WHERE id = 0")
+    abstract suspend fun session(): ScanSessionEntity?
+
+    @androidx.room.Insert
+    abstract suspend fun startSession(row: ScanSessionEntity)
+
+    @Query("UPDATE scan_session SET payload = :payload WHERE token = :token")
+    abstract suspend fun updateSession(token: String, payload: String): Int
+
+    @Query("DELETE FROM scan_session WHERE token = :token")
+    abstract suspend fun endSession(token: String): Int
+
+    @Query("DELETE FROM unassigned")
+    abstract suspend fun clearUnassigned()
+
+    @Upsert
+    abstract suspend fun putUnassigned(row: UnassignedEntity)
+
+    @Query("SELECT * FROM unassigned ORDER BY cardId")
+    abstract suspend fun unassigned(): List<UnassignedEntity>
+
+    @Query("SELECT quantity FROM unassigned WHERE cardId = :cardId")
+    abstract suspend fun unassignedCount(cardId: String): Int?
+
+    @Query("SELECT cardId FROM card_printings WHERE id = :printingId")
+    abstract suspend fun cardOf(printingId: String): String?
+
+    @Query("DELETE FROM unassigned WHERE cardId = :cardId")
+    protected abstract suspend fun removeUnassigned(cardId: String)
+
+    // A null edition explicitly removes copies. Never decrement on a failed transfer.
+    @Transaction
+    open suspend fun assign(cardId: String, printingId: String?, amount: Int): Boolean {
+        val current = unassignedCount(cardId) ?: return false
+        if (amount !in 1..current) return false
+        if (printingId != null) {
+            if (cardOf(printingId) != cardId) return false
+            val total = (findQuantity(printingId) ?: 0).toLong() + amount
+            if (total > Int.MAX_VALUE) return false
+            upsertOwned(OwnedPrintingEntity(printingId, total.toInt()))
+        }
+        if (amount == current) removeUnassigned(cardId)
+        else putUnassigned(UnassignedEntity(cardId, current - amount))
+        return true
+    }
 
     @Query("DELETE FROM owned_printings")
     abstract suspend fun clearOwned()

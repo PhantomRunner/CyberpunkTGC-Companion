@@ -35,6 +35,37 @@ class DeckDatabaseTest {
         .build().also { database = it }
 
     @Test
+    fun unknownEditionAndSideboardRoundTripWithoutDoubleCounting() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.putUnassigned(UnassignedEntity("main", 3))
+        val deck = Deck("a", "Deck", listOf("legend"), listOf(DeckItem("main", 2)), listOf(DeckItem("main", 1)))
+        db.deckDao().insertWithCards(deck, 1)
+        val bytes = db.exportBackup()
+        assertTrue(dao.assign("main", "main-paper", 2))
+        assertTrue(!dao.assign("main", "missing", 1))
+        assertTrue(!dao.assign("main", "main-paper", 2))
+        assertEquals(1, dao.unassignedCount("main"))
+        assertEquals(CollectionStatistics(3, 1, 1), calculateCollectionStatistics(dao.allPrintings()))
+        assertEquals(3, deckCatalog(dao.allPrintings()).ownedQuantities["main"])
+        dao.startSession(ScanSessionEntity("pending", "local"))
+        db.restoreBackup(db.readBackup(bytes))
+        assertEquals(null, dao.session())
+        assertEquals(bytes.decodeToString(), db.exportBackup().decodeToString())
+        assertEquals(deck.sideboard, db.deckDao().allDecks().single().toDeck().sideboard)
+        val json = JSONObject(bytes.decodeToString())
+        val row = json.getJSONArray("decks").getJSONObject(0)
+        row.getJSONArray("sideboard").getJSONObject(0).put("quantity", 2)
+        assertTrue(runCatching { db.readBackup(json.toString().encodeToByteArray()) }.isFailure)
+        row.remove("sideboard")
+        json.put("version", 1).remove("unassigned")
+        db.restoreBackup(db.readBackup(json.toString().encodeToByteArray()))
+        assertTrue(db.deckDao().allDecks().single().sideboard.isEmpty())
+        assertTrue(dao.unassigned().isEmpty())
+    }
+
+    @Test
     fun backupRestoresExactEditionsAndRollsBackOnFailure() = runBlocking {
         val db = open()
         val dao = db.collectionDao()

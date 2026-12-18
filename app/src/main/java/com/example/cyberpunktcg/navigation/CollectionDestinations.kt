@@ -35,6 +35,7 @@ internal fun NavGraphBuilder.collectionDestinations(navController: NavController
             onOwnedOnlyChange = { entry.savedStateHandle[OWNED_ONLY] = it },
             onOpenPrinting = { id -> navController.navigate(cardDetailsRoute(id)) { launchSingleTop = true } },
             onChangeQuantity = collection::changeQuantity,
+            onAssign = collection::assign,
             onRetry = collection::retry,
         )
     }

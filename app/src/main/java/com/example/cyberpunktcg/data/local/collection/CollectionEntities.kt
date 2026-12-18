@@ -82,6 +82,7 @@ internal data class CollectionPrinting(
     @Relation(parentColumn = "cardId", entityColumn = "id") val card: CardEntity,
     @Relation(parentColumn = "setId", entityColumn = "id") val cardSet: CardSetEntity,
     @Relation(parentColumn = "id", entityColumn = "printingId") val owned: OwnedPrintingEntity?,
+    @Relation(parentColumn = "cardId", entityColumn = "cardId") val unassigned: UnassignedEntity? = null,
 ) {
     val quantity: Int get() = owned?.quantity ?: 0
 }
@@ -96,3 +97,13 @@ internal class CollectionConverters {
         List(values.length()) { values.getString(it) }
     }
 }
+
+@Entity(
+    tableName = "unassigned",
+    foreignKeys = [ForeignKey(entity = CardEntity::class, parentColumns = ["id"], childColumns = ["cardId"])],
+)
+internal data class UnassignedEntity(@PrimaryKey val cardId: String, val quantity: Int)
+
+// There can only be one outstanding stack. The token protects against stale confirmations.
+@Entity(tableName = "scan_session")
+internal data class ScanSessionEntity(val token: String, val payload: String, @PrimaryKey val id: Int = 0)

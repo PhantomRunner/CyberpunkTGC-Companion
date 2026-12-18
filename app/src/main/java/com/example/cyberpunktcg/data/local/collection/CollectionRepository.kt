@@ -36,6 +36,8 @@ internal class CollectionRepository(
         }
     }
 
+    suspend fun assign(cardId: String, printingId: String?, quantity: Int) = dao.assign(cardId, printingId, quantity)
+
     suspend fun changeQuantity(printingId: String, delta: Int): Boolean =
         dao.changeQuantity(printingId, delta)
 }

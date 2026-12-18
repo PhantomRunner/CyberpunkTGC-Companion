@@ -34,6 +34,7 @@ internal fun CollectionScreen(
     onOwnedOnlyChange: (Boolean) -> Unit,
     onOpenPrinting: (String) -> Unit,
     onChangeQuantity: (String, Int) -> Unit,
+    onAssign: (String, String?, Int) -> Unit,
     onRetry: () -> Unit,
 ) {
     val grids = rememberSaveableStateHolder()
@@ -59,6 +60,7 @@ internal fun CollectionScreen(
                 colors = segmentColors,
             ) { Text(stringResource(R.string.collection_owned)) }
         }
+        PendingEditions(state, onAssign)
         Box(Modifier.weight(1f)) {
             // Save each grid by tab so switching tabs keeps their scroll positions apart.
             grids.SaveableStateProvider(ownedOnly) {
@@ -97,7 +99,7 @@ private fun OwnedCards(
     }
     val owned = remember(printings) { printings.filter { it.quantity > 0 }.groupBy { it.card.id } }
     if (owned.isEmpty()) {
-        CollectionMessage(stringResource(R.string.stash_empty)) {
+        CollectionMessage(stringResource(if (printings.any { it.unassigned != null }) R.string.only_unassigned else R.string.stash_empty)) {
             if (state.saveFailed) QuantitySaveError()
         }
         return

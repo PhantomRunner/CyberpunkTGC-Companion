@@ -121,12 +121,17 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
     }
 
     // Handle one tap at a time. Room sends the new count after each write.
-    fun changeQuantity(printingId: String, delta: Int) {
+    fun changeQuantity(printingId: String, delta: Int) = write { repository.changeQuantity(printingId, delta) }
+
+    fun assign(cardId: String, printingId: String?, quantity: Int) = write {
+        repository.assign(cardId, printingId, quantity)
+    }
+
+    private fun write(operation: suspend () -> Boolean) {
         viewModelScope.launch {
             quantityChanges.withLock {
                 val failed = try {
-                    repository.changeQuantity(printingId, delta)
-                    false
+                    !operation()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {

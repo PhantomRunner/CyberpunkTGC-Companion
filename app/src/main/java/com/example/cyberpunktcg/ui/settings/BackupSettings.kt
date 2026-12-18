@@ -109,7 +109,7 @@ internal fun BackupSettings(model: BackupModel = viewModel()) {
             onDismissRequest = model::cancel,
             title = { Text(stringResource(R.string.replace_title)) },
             text = { Text(stringResource(R.string.replace_info,
-                backup.quantities.sumOf { it.quantity.toLong() }, backup.decks.size)) },
+                backup.quantities.sumOf { it.quantity.toLong() } + backup.unassigned.sumOf { it.quantity.toLong() }, backup.decks.size)) },
             dismissButton = { TextButton(model::cancel) { Text(stringResource(R.string.cancel)) } },
             confirmButton = { Button(model::restore) { Text(stringResource(R.string.replace_all)) } },
         )

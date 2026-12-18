@@ -1,0 +1,6 @@
+<resources>
+    <string name="pending_editions">Уточнить издание · %1$d</string>
+    <string name="only_unassigned">Все копии пока без издания. Уточните их в списке выше.</string>
+    <string name="assign_one">Отнести 1</string>
+    <string name="assign_all">Отнести все (%1$d)</string>
+</resources>
