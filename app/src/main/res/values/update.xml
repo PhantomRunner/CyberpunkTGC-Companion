@@ -55,4 +55,15 @@
     <string name="apply_stash">Confirm · Stash +%1$d</string>
     <string name="apply_deck">Save · Deck +%1$d · Stash +%2$d</string>
     <string name="defer_edition">Choose later</string>
+    <string name="settings_interface">Interface</string>
+    <string name="settings_data">Data and app</string>
+    <string name="settings_catalog">Card catalog</string>
+    <string name="settings_catalog_hint">Source and updates</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_hint">Save or restore</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_hint">Version and privacy</string>
+    <string name="fan_notice">Unofficial fan project. Neither WeirdCo nor CD PROJEKT RED endorses this app. Game content belongs to its respective owners.</string>
+    <string name="privacy_stack">Unresolved card photos are kept in temporary storage on this device. Resolving a card or discarding a stack removes its photos. Player backups exclude scans and photos.</string>
+    <string name="tiny_settings">Settings</string>
 </resources>

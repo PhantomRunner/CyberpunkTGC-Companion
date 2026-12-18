@@ -55,4 +55,15 @@
     <string name="apply_stash">Подтвердить · Стеш +%1$d</string>
     <string name="apply_deck">Сохранить · Колода +%1$d · Стеш +%2$d</string>
     <string name="defer_edition">Уточнить позже</string>
+    <string name="settings_interface">Интерфейс</string>
+    <string name="settings_data">Данные и приложение</string>
+    <string name="settings_catalog">Каталог карт</string>
+    <string name="settings_catalog_hint">Источник и обновление</string>
+    <string name="settings_backup">Резервная копия</string>
+    <string name="settings_backup_hint">Сохранить или восстановить</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_about_hint">Версия и приватность</string>
+    <string name="fan_notice">Неофициальный фанатский проект. У приложения нет официального одобрения WeirdCo или CD PROJEKT RED. Игровые материалы принадлежат их правообладателям.</string>
+    <string name="privacy_stack">Временные снимки нераспознанных карт хранятся на устройстве до разбора или отмены. Резервные копии не содержат снимков и незавершённых сканирований.</string>
+    <string name="tiny_settings">Настр.</string>
 </resources>
