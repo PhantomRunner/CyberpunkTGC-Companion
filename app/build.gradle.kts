@@ -49,12 +49,20 @@ val verifyReleaseInputs by tasks.registering {
     }
 }
 
+val packageNotices by tasks.registering(Sync::class) {
+    from(rootProject.file("LICENSE"), rootProject.file("NOTICE.md"))
+    into(layout.buildDirectory.dir("generated/companionNotices"))
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(packageNotices) }
+
 tasks.matching { it.name == "mergeReleaseAssets" || it.name == "packageRelease" }.configureEach {
     dependsOn(verifyReleaseInputs)
 }
 
 android {
     namespace = "com.example.cyberpunktcg"
+    bundle { language { enableSplit = false } }
     compileSdk = 36
 
     defaultConfig {
@@ -99,6 +107,9 @@ android {
     }
 
     val catalogAssets = catalogAssetsDir.orNull
+    sourceSets.named("main") {
+        assets.srcDir(layout.buildDirectory.dir("generated/companionNotices"))
+    }
     defaultConfig {
         buildConfigField("boolean", "SAMPLE_CATALOG", (catalogAssets == null).toString())
     }
