@@ -154,7 +154,7 @@ class ScannerViewModelTest {
         photoDirectory = directory,
         recognizeText = { "" },
         loadCatalog = { ActiveCatalog.Missing },
-        addOwnedCopy = { throw AssertionError("Photo capture must not change the collection") },
+        addOwnedCopy = { _, _ -> throw AssertionError("Photo capture must not change the collection") },
     )
 
     private suspend fun awaitDeletion(file: File) {

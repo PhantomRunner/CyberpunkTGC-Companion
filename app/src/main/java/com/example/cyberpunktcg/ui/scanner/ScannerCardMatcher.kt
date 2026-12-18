@@ -21,6 +21,14 @@ internal fun matchScannerCards(
     val lines = recognizedText.lineSequence().map(::normalize).filter(String::isNotEmpty).toList()
     if (lines.isEmpty()) return emptyList()
     // Try one line or two in a row. A card name can be split across lines.
+    // A printed card number is stronger evidence than partial rules text.
+    val byNumber = printings.groupBy { it.card.id }.filterKeys { id ->
+        id.any(Char::isDigit) && id.length >= 5 && lines.any { it == normalize(id) }
+    }
+    if (byNumber.isNotEmpty()) return byNumber.values.take(5).map {
+        ScannerCardMatch(it.first().card, it, false)
+    }
+
     val phrases = (lines + lines.zipWithNext { first, second -> "$first $second" }).toSet()
     val matches = printings.groupBy { it.card.id }.values.mapNotNull { editions ->
         rankMatch(editions, phrases)

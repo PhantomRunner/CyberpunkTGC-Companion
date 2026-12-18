@@ -78,7 +78,6 @@ internal fun SettingsScreen(
                     )
                 }
             }
-            CatalogSettings()
             // Only show the light reading when Auto is on.
             if (themeMode == ThemeMode.AUTO && light != null) {
                 Text(
@@ -92,6 +91,8 @@ internal fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+            CatalogSettings()
+            BackupSettings()
         }
     }
 }

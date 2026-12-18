@@ -112,6 +112,6 @@ class ScannerManualAddTest {
             photoDirectory = temporaryFolder.newFolder(),
             recognizeText = { "" },
             loadCatalog = { ActiveCatalog.Missing },
-            addOwnedCopy = addOwnedCopy,
+            addOwnedCopy = { id, _ -> addOwnedCopy(id) },
         ).also { store.put("scanner", it) }
 }

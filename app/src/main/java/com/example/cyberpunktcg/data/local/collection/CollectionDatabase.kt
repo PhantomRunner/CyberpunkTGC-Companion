@@ -153,8 +153,11 @@ internal abstract class CollectionDao {
     @Query("DELETE FROM catalog_import")
     protected abstract suspend fun clearCatalogImport()
 
+    @Query("DELETE FROM owned_printings")
+    abstract suspend fun clearOwned()
+
     @Upsert
-    protected abstract suspend fun upsertOwned(printing: OwnedPrintingEntity)
+    abstract suspend fun upsertOwned(printing: OwnedPrintingEntity)
 
     @Query("SELECT quantity FROM owned_printings WHERE printingId = :printingId")
     protected abstract suspend fun findQuantity(printingId: String): Int?

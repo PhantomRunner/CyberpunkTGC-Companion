@@ -217,4 +217,22 @@
     <string name="import_failed">Could not save this deck. Try again.</string>
     <string name="import_size">Use a single deck with up to 400 lines and 24,000 characters.</string>
     <string name="import_issues">Check these lines. For unknown cards, update your catalog in Settings.</string>
+    <string name="live_mode">Live scan</string>
+    <string name="still_mode">Photo</string>
+    <string name="live_hint">Hold the card steady. Recognition is automatic.</string>
+    <string name="manual_lookup">Find manually</string>
+    <string name="after_scan">Owned %1$d · after adding %2$d</string>
+    <string name="scanner_add_count">Add to collection · %1$d</string>
+    <string name="scanner_added_count">Added %1$s × %2$d</string>
+    <string name="backup_heading">Backup and restore</string>
+    <string name="backup_explain">Save your collection and saved decks in one JSON file. Keep the file private.</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_open">Restore from file</string>
+    <string name="backup_unknown">Update the catalog before restoring. This file contains unfamiliar cards or editions.</string>
+    <string name="backup_error">Could not process the backup. Check the file and storage access. Your data is unchanged.</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_restored">Collection and decks restored</string>
+    <string name="replace_title">Replace all local data?</string>
+    <string name="replace_info">This backup contains %1$d copies and %2$d decks. It will replace your collection and all decks, including unsaved edits. This cannot be undone.</string>
+    <string name="replace_all">Replace data</string>
 </resources>

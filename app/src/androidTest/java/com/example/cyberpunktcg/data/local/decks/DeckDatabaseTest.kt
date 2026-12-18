@@ -4,8 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.cyberpunktcg.data.local.collection.CollectionDatabase
-import com.example.cyberpunktcg.data.local.collection.parseCollectionCatalog
+import com.example.cyberpunktcg.data.local.collection.*
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
 import kotlinx.coroutines.flow.first
@@ -34,6 +33,48 @@ class DeckDatabaseTest {
 
     private fun open(): CollectionDatabase = Room.databaseBuilder(context, CollectionDatabase::class.java, name)
         .build().also { database = it }
+
+    @Test
+    fun backupRestoresExactEditionsAndRollsBackOnFailure() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.changeQuantity("main-paper", 1)
+        dao.changeQuantity("main-foil", 3)
+        val deck = Deck("a", "Deck", listOf("legend"), listOf(DeckItem("main", 2)))
+        db.deckDao().insertWithCards(deck, 1)
+        val bytes = db.exportBackup()
+        dao.changeQuantity("main-paper", -1)
+        db.deckDao().deleteDeck("a")
+        db.restoreBackup(db.readBackup(bytes))
+        assertEquals(bytes.decodeToString(), db.exportBackup().decodeToString())
+        assertTrue(runCatching { db.readBackup(bytes.decodeToString().replace("main-paper", "gone").encodeToByteArray()) }
+            .exceptionOrNull() is MissingBackupCard)
+        assertTrue(runCatching { db.readBackup("{}".encodeToByteArray()) }.isFailure)
+        val broken = PlayerBackup(emptyList(), listOf(deck.copy(legendIds = listOf("bad-id"))))
+        assertTrue(runCatching { db.restoreBackup(broken) }.isFailure)
+        assertEquals(bytes.decodeToString(), db.exportBackup().decodeToString())
+    }
+
+    @Test
+    fun downloadedCatalogSurvivesRestartAndRejectsRelabeledPrintings() = runBlocking {
+        val db = open()
+        val old = parseCollectionCatalog(SAMPLE_CATALOG)
+        val dao = db.collectionDao()
+        dao.loadBundledCatalog { SAMPLE_CATALOG.encodeToByteArray() }
+        dao.changeQuantity("main-foil", 3)
+        val expanded = old.copy(printings = old.printings + old.printings.last().copy(id = "new"))
+        dao.applyUpdate(expanded, "new")
+        assertTrue(runCatching { dao.applyUpdate(old, "older") }.isFailure)
+        val swapped = expanded.copy(printings = expanded.printings.map {
+            if (it.id == "main-foil") it.copy(cardId = "legend") else it
+        })
+        assertTrue(runCatching { dao.applyUpdate(swapped, "bad") }.isFailure)
+        db.close()
+        val reopened = open().collectionDao()
+        assertTrue("new" in reopened.loadBundledCatalog { SAMPLE_CATALOG.encodeToByteArray() }!!)
+        assertEquals(3, reopened.allPrintings().first { it.printing.id == "main-foil" }.quantity)
+    }
 
     @Test
     fun savedDeckSurvivesReimportOwnershipRemovalAndReopen() = runBlocking {

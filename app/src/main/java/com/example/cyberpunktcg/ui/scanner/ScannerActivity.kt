@@ -28,7 +28,7 @@ class ScannerActivity : ComponentActivity() {
                         if (retry) collection.retry()
                         collection.awaitActiveCatalog()
                     },
-                    addOwnedCopy = { printingId -> repository.changeQuantity(printingId, 1) },
+                    addOwnedCopy = repository::changeQuantity,
                 )
             }
         }

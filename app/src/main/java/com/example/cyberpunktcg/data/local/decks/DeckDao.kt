@@ -15,6 +15,13 @@ internal abstract class DeckDao {
     @Query("SELECT * FROM decks ORDER BY createdAt, id")
     abstract fun observeDecks(): Flow<List<StoredDeck>>
 
+    @Transaction
+    @Query("SELECT * FROM decks ORDER BY createdAt, id")
+    abstract suspend fun allDecks(): List<StoredDeck>
+
+    @Query("DELETE FROM decks")
+    abstract suspend fun clearDecks()
+
     @Insert
     abstract suspend fun createDeck(deck: DeckEntity)
 
