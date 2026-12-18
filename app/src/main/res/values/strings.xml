@@ -144,7 +144,7 @@
     <string name="deck_card_copies">Copies: %1$d</string>
     <string name="add_card_copy">Add one %1$s</string>
     <string name="remove_card_copy">Remove one %1$s</string>
-    <string name="deck_cards_hint">Add owned copies in your Legend colors. Save your draft in the editor.</string>
+    <string name="deck_cards_hint">Build in any order. The third Legend filters cards by color and RAM.</string>
     <string name="deck_name_required">Enter a deck name.</string>
     <string name="save_draft">Save draft</string>
     <string name="draft_saved">Draft saved on this device.</string>
@@ -153,8 +153,8 @@
     <string name="select_legend">Select Legend</string>
     <string name="select_named_legend">Select %1$s as a Legend</string>
     <string name="remove_named_legend">Remove %1$s from Legends</string>
-    <string name="legend_selection_hint">Choose up to three owned Legends with different names.</string>
-    <string name="deck_no_owned_legends">Add Legends to your Collection to select them here.</string>
+    <string name="legend_selection_hint">Choose up to three Legends with different names.</string>
+    <string name="deck_no_owned_legends">No owned Legends. Turn off Owned only to see all Legends.</string>
     <string name="discard_changes_title">Discard changes?</string>
     <string name="discard_changes_message">All unsaved deck changes will be lost.</string>
     <string name="discard_changes">Discard changes</string>
@@ -190,7 +190,7 @@
     <string name="delete_named_deck">Delete deck %1$s</string>
     <string name="delete_deck_title">Delete deck?</string>
     <string name="delete_deck_message">Delete “%1$s” from this device? This also removes its draft changes.</string>
-    <string name="deck_select_legend_colors">Select Legends to unlock Main card colors.</string>
+    <string name="deck_select_legend_colors">All colors available until three Legends are selected.</string>
     <string name="deck_allowed_colors">Allowed colors: %1$s</string>
     <string name="deck_card_color_warning">%1$s needs a %2$s Legend.</string>
     <string name="full_size">Full image</string>
@@ -200,4 +200,11 @@
     <string name="catalog_error">Update failed. Your previous catalog is still available.</string>
     <string name="sample_build">Demo · Fictional cards for testing</string>
     <string name="catalog_provider">Card data and art via Deckodex · Tap for source</string>
+    <string name="only_owned">Owned only</string>
+    <string name="auto_compatible">Showing cards that match your Legends. Unknown RAM needs a manual check.</string>
+    <string name="ram_unchecked">RAM unverified</string>
+    <string name="missing_total">Missing copies · %1$d</string>
+    <string name="incompatible_count">Incompatible cards · %1$d</string>
+    <string name="remove_incompatible">Remove all incompatible cards</string>
+    <string name="remove_one">− 1 copy</string>
 </resources>

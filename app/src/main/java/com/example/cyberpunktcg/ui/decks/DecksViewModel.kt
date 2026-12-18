@@ -14,7 +14,9 @@ import java.util.UUID
 import com.example.cyberpunktcg.domain.DeckValidation
 import com.example.cyberpunktcg.domain.countCardCopies
 import com.example.cyberpunktcg.domain.validateDeck
-import com.example.cyberpunktcg.domain.selectedLegendColors
+import com.example.cyberpunktcg.domain.fits
+import com.example.cyberpunktcg.domain.calculateRamLimits
+import com.example.cyberpunktcg.domain.missingCopies
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -32,7 +34,14 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
     private var workingCopies: Map<String, Deck> by mutableStateOf(emptyMap())
     private var previewOrders: Map<String, List<String>> by mutableStateOf(emptyMap())
 
-    private var cards: List<Card> by mutableStateOf(emptyList())
+    var cards: List<Card> by mutableStateOf(emptyList())
+        private set
+    var onlyOwned by mutableStateOf(false)
+        private set
+
+    fun toggleOwned() { onlyOwned = !onlyOwned }
+
+    fun missingFor(selection: List<Deck>) = missingCopies(selection, cards, ownedQuantities)
     private var ownedQuantities: Map<String, Int> by mutableStateOf(emptyMap())
     var isLoading by mutableStateOf(true)
         private set
@@ -87,10 +96,18 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
 
     fun findCard(cardId: String?): Card? = cards.firstOrNull { it.id == cardId }
 
-    // Keep cards already in the draft visible at zero owned copies so they can be removed.
     fun selectableMainCards(deckId: String?): List<Card> {
-        val selected = editingDeck(deckId)?.items.orEmpty().map { it.cardId }.toSet()
-        return mainCards.filter { ownedQuantity(it.id) > 0 || it.id in selected }
+        val selected = editingDeck(deckId)?.legendIds.orEmpty().mapNotNull(::findCard)
+        val limits = calculateRamLimits(selected)
+        return mainCards.filter { (!onlyOwned || ownedQuantity(it.id) > 0) && it.fits(selected, limits) }
+    }
+
+    fun removeIncompatible(deckId: String) {
+        val deck = editingDeck(deckId) ?: return
+        val ids = validation(deckId)?.incompatibleIds.orEmpty()
+        if (ids.isEmpty()) return
+        workingCopies = workingCopies + (deckId to deck.copy(items = deck.items.filterNot { it.cardId in ids }))
+        previewOrders = previewOrders - deckId
     }
 
     // Create an empty saved deck before the editor opens.
@@ -153,11 +170,10 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         workingCopies = workingCopies + (deckId to deck.copy(name = name))
     }
 
-    // The player must own the Legend and its name must be new to the deck.
+    // Ownership is informational. Duplicate Legend names are not allowed.
     fun canAddLegend(deckId: String, cardId: String): Boolean {
         val deck = editingDeck(deckId) ?: return false
         val legend = legends.firstOrNull { it.id == cardId } ?: return false
-        if (ownedQuantity(cardId) == 0) return false
         val selectedNames = legends.filter { it.id in deck.legendIds }.map { it.name }
         return deck.legendIds.size < 3 && legend.name !in selectedNames
     }
@@ -180,12 +196,12 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return editingDeck(deckId)?.items?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
     }
 
-    // To add a Main card, check its Legend colour, the copy limit and the number owned.
+    // The third Legend fixes both colors and per-color RAM limits.
     fun canAddCard(deckId: String, cardId: String): Boolean {
         val deck = editingDeck(deckId) ?: return false
         val card = mainCards.firstOrNull { it.id == cardId } ?: return false
-        if (card.color !in selectedLegendColors(deck, cards)) return false
-        return countCardCopies(deck.items, cards, card) < 3 && cardQuantity(deckId, cardId) < ownedQuantity(cardId)
+        val selected = deck.legendIds.mapNotNull(::findCard)
+        return card.fits(selected, calculateRamLimits(selected)) && countCardCopies(deck.items, cards, card) < 3
     }
 
     // Keep one line per Main card ID. Adding another copy raises its count.

@@ -53,7 +53,10 @@ internal fun DeckEditorScreen(
     validation: DeckValidation?,
     onBack: () -> Unit,
     legends: List<Card>,
-    ownedLegends: List<Card>,
+    onlyOwned: Boolean,
+    onToggleOwned: () -> Unit,
+    onRemoveCard: (String) -> Unit,
+    onRemoveIncompatible: () -> Unit,
     ownedQuantity: (String) -> Int,
     mainCards: List<Card>,
     isSaving: Boolean,
@@ -137,6 +140,21 @@ internal fun DeckEditorScreen(
                     }
                 }
                 if (validation != null) {
+                    if (validation.missingCount > 0 || validation.incompatibleIds.isNotEmpty()) {
+                        item(key = "draft_status", span = { GridItemSpan(maxLineSpan) }) {
+                            Column {
+                                if (validation.missingCount > 0) {
+                                    Text(stringResource(R.string.missing_total, validation.missingCount),
+                                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                                if (validation.incompatibleIds.isNotEmpty()) {
+                                    Text(stringResource(R.string.incompatible_count, validation.incompatibleIds.size),
+                                        color = MaterialTheme.colorScheme.error)
+                                    TextButton(onClick = onRemoveIncompatible) { Text(stringResource(R.string.remove_incompatible)) }
+                                }
+                            }
+                        }
+                    }
                     item(key = "checks_toggle", span = { GridItemSpan(maxLineSpan) }) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -216,6 +234,8 @@ internal fun DeckEditorScreen(
                         quantity = quantity,
                         validation = validation,
                         onClick = { onOpenCard(card.id) },
+                        onRemove = { onRemoveCard(card.id) },
+                        owned = ownedQuantity(card.id),
                     )
                 }
             }
@@ -227,10 +247,12 @@ internal fun DeckEditorScreen(
             }
         }
     }
-    // Show the current owned Legends and check the draft when the user picks one.
+    // The ownership switch is shared with the Main picker.
     if (showLegendPicker) {
         DeckEditorLegendPicker(
-            ownedLegends = ownedLegends,
+            choices = legends.filter { !onlyOwned || ownedQuantity(it.id) > 0 },
+            onlyOwned = onlyOwned,
+            onToggleOwned = onToggleOwned,
             ownedQuantity = ownedQuantity,
             canAddLegend = canAddLegend,
             onSelectLegend = { id ->

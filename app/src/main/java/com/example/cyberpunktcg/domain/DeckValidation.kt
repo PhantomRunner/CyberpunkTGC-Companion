@@ -35,6 +35,9 @@ internal data class DeckValidation(
     val hasUnknownRam: Boolean,
     val ownershipWarnings: List<CardOwnershipWarning>,
 ) {
+    val incompatibleIds: Set<String> get() = if (legendCount != 3) emptySet() else
+        (colorWarnings.map { it.id } + ramWarnings.map { it.cardId }).toSet()
+    val missingCount: Int get() = ownershipWarnings.sumOf { it.required - it.owned }
     val hasLegendCountWarning: Boolean get() = legendCount != 3
     val hasMainCountWarning: Boolean get() = mainCount !in 40..50
     val hasWarnings: Boolean
@@ -101,15 +104,36 @@ internal fun validateDeck(deck: Deck, cards: List<Card>, ownedQuantities: Map<St
             .filter { it.type == CardType.LEGEND }.distinctBy { it.id },
         ramWarnings = ramWarnings,
         hasUnknownRam = legends.any { it.ram == null } || mainCards.any { it.ram == null },
-        ownershipWarnings = if (ownedQuantities == null) emptyList() else {
-            // Each Legend uses one owned copy. Main uses the number saved for each card.
-            val required = deck.items.associate { it.cardId to it.quantity }.toMutableMap()
-            deck.legendIds.forEach { id -> required[id] = (required[id] ?: 0) + 1 }
-            required.mapNotNull { (id, count) ->
-                val owned = ownedQuantities[id] ?: 0
-                val card = cardsById[id]
-                if (owned < count && card != null) CardOwnershipWarning(card.name, count, owned) else null
-            }
-        },
+        ownershipWarnings = if (ownedQuantities == null) emptyList() else
+            missingCopies(listOf(deck), cards, ownedQuantities),
     )
+}
+
+internal fun Card.fits(legends: List<Card>, limits: Map<CardColor, Int?>): Boolean {
+    if (legends.size < 3) return true
+    if (legends.none { it.color == color }) return false
+    val available = limits[color] ?: return true
+    return ram == null || ram <= available
+}
+
+internal fun missingCopies(
+    decks: List<Deck>,
+    cards: List<Card>,
+    owned: Map<String, Int>,
+): List<CardOwnershipWarning> {
+    val required = linkedMapOf<String, Int>()
+    for (deck in decks) {
+        deck.legendIds.forEach { id -> required[id] = (required[id] ?: 0) + 1 }
+        deck.items.forEach { item ->
+            required[item.cardId] = (required[item.cardId] ?: 0) + item.quantity
+        }
+    }
+    val byId = cards.associateBy { it.id }
+    return required.mapNotNull { (id, need) ->
+        val have = owned[id] ?: 0
+        val card = byId[id] ?: return@mapNotNull null
+        if (need <= have) null else CardOwnershipWarning(
+            listOf(card.name, card.subtitle).filter(String::isNotBlank).joinToString(" — "), need, have,
+        )
+    }
 }

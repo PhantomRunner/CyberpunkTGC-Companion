@@ -26,6 +26,8 @@ internal fun DeckEditorMainCard(
     quantity: Int,
     validation: DeckValidation?,
     onClick: () -> Unit,
+    onRemove: () -> Unit,
+    owned: Int,
 ) {
     Surface(
         onClick = onClick,
@@ -53,6 +55,10 @@ internal fun DeckEditorMainCard(
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium,
                 )
+                if (quantity > owned) Text(stringResource(R.string.missing_total, quantity - owned))
+                androidx.compose.material3.TextButton(onClick = onRemove) {
+                    Text(stringResource(R.string.remove_one))
+                }
                 if (validation != null && card.color !in validation.allowedColors) {
                     CardColorWarningText(card)
                 }

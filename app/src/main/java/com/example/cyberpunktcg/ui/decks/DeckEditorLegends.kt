@@ -111,11 +111,13 @@ internal fun DeckEditorLegends(
     }
 }
 
-// List only owned Legends. The editor checks for a free slot and a name not already used.
+// The editor checks for an empty slot and a distinct name.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeckEditorLegendPicker(
-    ownedLegends: List<Card>,
+    choices: List<Card>,
+    onlyOwned: Boolean,
+    onToggleOwned: () -> Unit,
     ownedQuantity: (String) -> Int,
     canAddLegend: (String) -> Boolean,
     onSelectLegend: (String) -> Unit,
@@ -144,6 +146,7 @@ internal fun DeckEditorLegendPicker(
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.choose_legend), style = MaterialTheme.typography.titleLarge)
+                    OwnedFilter(onlyOwned, onToggleOwned)
                     Text(
                         stringResource(R.string.legend_selection_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -151,12 +154,12 @@ internal fun DeckEditorLegendPicker(
                     )
                 }
             }
-            if (ownedLegends.isEmpty()) {
+            if (choices.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.deck_no_owned_legends))
                 }
             }
-            items(ownedLegends, key = { "legend_${it.id}" }) { legend ->
+            items(choices, key = { "legend_${it.id}" }) { legend ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     LegendArtworkPreview(legend)
                     Text(stringResource(R.string.card_ram, legend.ram.cardStat()), style = MaterialTheme.typography.labelMedium)
@@ -176,4 +179,14 @@ internal fun DeckEditorLegendPicker(
             }
         }
     }
+}
+
+@Composable
+internal fun OwnedFilter(selected: Boolean, toggle: () -> Unit) {
+    androidx.compose.material3.FilterChip(
+        selected = selected, onClick = toggle, label = {
+            Text(stringResource(R.string.only_owned))
+        },
+        leadingIcon = if (selected) ({ Text("✓") }) else null,
+    )
 }

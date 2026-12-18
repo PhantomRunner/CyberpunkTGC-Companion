@@ -54,7 +54,7 @@ class DeckMainCardsTest {
     }
 
     @Test
-    fun onlySelectedMainColorsCanBeAddedAndDeckIdsRemainIndependent() = runTest {
+    fun incompleteLegendsAllowPlanningAllColorsAndDeckIdsRemainIndependent() = runTest {
         val model = modelRule.createModel()
         val first = model.createDeck("First")!!
         val second = model.createDeck("Second")!!
@@ -69,8 +69,8 @@ class DeckMainCardsTest {
         assertFalse(model.hasUnsavedChanges(first.id))
         model.addLegend(first.id, "demo1")
         model.mainCards.forEach { card -> repeat(4) { model.addCard(first.id, card.id) } }
-        assertEquals(3, model.editingDeck(first.id)!!.mainCardCount)
-        assertEquals(listOf(DeckItem("demo5", 3)), model.editingDeck(first.id)!!.items)
+        assertEquals(15, model.editingDeck(first.id)!!.mainCardCount)
+        assertEquals(model.mainCards.map { DeckItem(it.id, 3) }, model.editingDeck(first.id)!!.items)
         assertTrue(model.editingDeck(first.id)!!.items.all { it.quantity == 3 })
         assertEquals(first, model.findDeck(first.id))
         assertEquals(second, model.editingDeck(second.id))
