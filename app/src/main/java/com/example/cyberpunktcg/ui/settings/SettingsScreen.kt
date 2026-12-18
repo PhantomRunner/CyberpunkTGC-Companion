@@ -91,8 +91,32 @@ internal fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+            val activity = androidx.activity.compose.LocalActivity.current as? com.example.cyberpunktcg.CompanionActivity
+            if (activity != null) {
+                HorizontalDivider()
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge)
+                val tag = activity.currentLanguage()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("" to stringResource(R.string.follow_system), "en" to "English", "ru" to "Русский")
+                        .forEach { (code, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = tag == code,
+                                onClick = { activity.changeLanguage(code) },
+                                label = { Text(label) },
+                            )
+                        }
+                }
+            }
             CatalogSettings()
             BackupSettings()
+            HorizontalDivider()
+            Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.privacy_camera), style = MaterialTheme.typography.bodyMedium)
+            if (!com.example.cyberpunktcg.BuildConfig.SAMPLE_CATALOG) {
+                Text(stringResource(R.string.privacy_network), style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(stringResource(R.string.settings_version, com.example.cyberpunktcg.BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -74,8 +74,8 @@ internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
 @Composable
 internal fun PrintingLabel(
     printing: CollectionPrinting,
-    includeVariantAndFinish: Boolean = false,
     modifier: Modifier = Modifier,
+    includeVariantAndFinish: Boolean = false,
 ) {
     Text(
         stringResource(R.string.collection_printing_label, printing.cardSet.name, printing.printing.collectorNumber),

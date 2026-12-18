@@ -31,7 +31,7 @@ internal fun DeckTools(hasDecks: Boolean, open: (String) -> Unit) {
 
 @Composable
 internal fun DeckComparison(model: DecksViewModel, close: () -> Unit) {
-    var ids by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var ids by rememberSaveable { mutableStateOf(listOf<String>()) }
     val selected = model.decks.filter { it.id in ids }
     val missing = model.missingFor(selected)
     AlertDialog(
@@ -45,7 +45,7 @@ internal fun DeckComparison(model: DecksViewModel, close: () -> Unit) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .toggleable(checked, role = Role.Checkbox) {
-                                ids = ArrayList(if (it) ids + deck.id else ids - deck.id)
+                                ids = if (it) ids + deck.id else ids - deck.id
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -97,7 +97,11 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                         if (!tooLong) text = it
                     },
                     modifier = Modifier.fillMaxWidth(), enabled = !busy, minLines = 4, maxLines = 7,
-                    placeholder = { Text("Legends (1)\n1 × Relay Guide — Off Shift\nMain (3)\n3 × Patch Panel") },
+                    placeholder = {
+                        Text(if (com.example.cyberpunktcg.BuildConfig.SAMPLE_CATALOG)
+                            "Legends (1)\n1 × Relay Guide — Off Shift\nMain (3)\n3 × Patch Panel"
+                            else "Legends (1)\n1 × MS01-001\nMain (3)\n3 × MS01-006")
+                    },
                 )
                 if (tooLong) Text(stringResource(R.string.import_size), color = MaterialTheme.colorScheme.error)
                 if (model.writeFailed) Text(stringResource(R.string.import_failed), color = MaterialTheme.colorScheme.error)

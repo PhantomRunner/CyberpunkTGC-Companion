@@ -209,6 +209,7 @@ internal fun CameraPreview(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (state.liveError) Text(stringResource(R.string.scan_mode_failure))
                     if (state.hasCaptureError) {
                         Text(
                             stringResource(R.string.camera_capture_failed),

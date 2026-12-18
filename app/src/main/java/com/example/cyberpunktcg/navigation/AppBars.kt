@@ -117,7 +117,7 @@ internal fun AppBottomBar(
                     .fillMaxWidth(),
             ) {
                 // Use short labels when larger text needs more room.
-                val compactLabels = maxWidth < 340.dp * LocalDensity.current.fontScale
+                val compactLabels = maxWidth < 435.dp * LocalDensity.current.fontScale
                 Row(Modifier.fillMaxWidth().selectableGroup()) {
                     navigationTabs.forEach { tab ->
                         BottomBarItem(

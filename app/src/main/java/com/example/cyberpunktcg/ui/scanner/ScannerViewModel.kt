@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 // Give the camera and review screens the same photo, text and search results.
 internal data class ScannerUiState(
     val live: Boolean = false,
+    val liveError: Boolean = false,
     val photoFile: File? = null,
     val isPreparing: Boolean = true,
     val isCapturing: Boolean = false,
@@ -200,6 +201,7 @@ internal class ScannerViewModel(
         pendingCapture = null
         uiState = uiState.copy(
             photoFile = null,
+            liveError = false,
             isCapturing = false,
             hasCaptureError = false,
             ocr = ScannerOcrState.Idle,
@@ -212,13 +214,13 @@ internal class ScannerViewModel(
     fun setLive(enabled: Boolean) {
         if (uiState.isCapturing) return
         reset()
-        uiState = uiState.copy(live = enabled)
+        uiState = uiState.copy(live = enabled, liveError = false)
     }
 
     fun liveFailed() {
         if (uiState.live && manualAddState == ManualAddState.Inactive) {
             reset()
-            uiState = uiState.copy(live = false, hasCaptureError = true)
+            uiState = uiState.copy(live = false, liveError = true)
         }
     }
 

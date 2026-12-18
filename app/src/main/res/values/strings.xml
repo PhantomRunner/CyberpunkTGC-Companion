@@ -16,7 +16,7 @@
     <string name="home_browse_collection">Browse collection</string>
     <string name="home_your_decks">Your decks (%1$d)</string>
     <string name="home_view_all_decks">View all decks</string>
-    <string name="home_decks_empty_hint">Create a deck to start building with your collection.</string>
+    <string name="home_decks_empty_hint">Start with any card in the catalog, even before you own it.</string>
     <string name="home_go_to_my_decks">Open My Decks</string>
     <string name="collection">Collection</string>
     <string name="collection_all_cards">All cards</string>
@@ -37,7 +37,7 @@
     <string name="collection_card_cost">Cost %1$s</string>
     <string name="collection_card_power">Power %1$s</string>
     <string name="collection_card_ram">RAM %1$s</string>
-    <string name="search_by_name">Search by name</string>
+    <string name="search_by_name">Name or number</string>
     <string name="clear_search">Clear</string>
     <string name="no_cards_found">No cards found</string>
     <string name="browser_filters">Filters</string>
@@ -64,7 +64,6 @@
     <string name="card_color_yellow">Yellow</string>
     <string name="card_color_blue">Blue</string>
     <string name="card_color_green">Green</string>
-    <string name="art_placeholder">Art placeholder</string>
     <string name="card_cost">Cost %1$s</string>
     <string name="card_ram">RAM %1$s</string>
     <string name="card_power">Power %1$s</string>
@@ -96,10 +95,8 @@
     <string name="scanner_find_manually">Find card manually</string>
     <string name="scanner_select_printing">Select this edition</string>
     <string name="scanner_confirm_printing">Confirm edition</string>
-    <string name="scanner_add_copy">Add one copy</string>
     <string name="scanner_adding_copy">Adding copy…</string>
     <string name="scanner_quantity_limit">This edition has reached the owned quantity limit.</string>
-    <string name="scanner_added_card">Added one copy of %1$s to your collection.</string>
     <string name="scanner_scan_another">Scan another</string>
     <string name="scanner_done">Done</string>
     <string name="settings">Settings</string>
@@ -138,7 +135,6 @@
     <string name="deck_draft">Draft</string>
     <string name="deck_main_count">Main: %1$d</string>
     <string name="deck_legend_count">Legends: %1$d/3</string>
-    <string name="empty_deck">Empty draft</string>
     <string name="add_cards">Add cards</string>
     <string name="no_main_cards">No main cards yet.</string>
     <string name="deck_card_copies">Copies: %1$d</string>
@@ -167,15 +163,15 @@
     <string name="hide_deck_checks">Hide deck checks</string>
     <string name="deck_color_ram_limit">%1$s RAM limit: %2$s</string>
     <string name="deck_unknown_ram">Some RAM values are unknown. Check those cards before using this deck.</string>
-    <string name="deck_missing_copies">%1$s needs %2$d copies. Your collection has %3$d.</string>
-    <string name="deck_ram_explanation">Each main card is checked separately. RAM is not spent; copies do not consume a shared budget.</string>
+    <string name="deck_missing_copies">%1$s · need %2$d · owned %3$d</string>
+    <string name="deck_ram_explanation">Each card checks the same RAM limit. Adding copies does not reduce it.</string>
     <string name="deck_basic_checks">Basic checks</string>
     <string name="deck_main_count_range">Main: %1$d/40–50</string>
-    <string name="deck_validation_scope">Basic checks only; tournament legality is not checked. Warnings allow Save draft.</string>
+    <string name="deck_validation_scope">Check event rules before tournaments. You can save a draft with warnings.</string>
     <string name="deck_legend_count_warning">Choose exactly 3 Legends; currently %1$d.</string>
     <string name="deck_main_count_warning">Main needs 40–50 cards; currently %1$d.</string>
     <string name="deck_duplicate_legend_warning">Legend name must be unique: %1$s.</string>
-    <string name="deck_copy_limit_warning">%1$s / %2$s: %3$d copies; maximum 3.</string>
+    <string name="deck_copy_limit_warning">%1$s / %2$s · copies %3$d · maximum 3</string>
     <string name="deck_legend_in_main_warning">%1$s is a Legend and cannot be in Main.</string>
     <string name="deck_card_ram_warning">%1$s needs %2$s RAM %3$d; limit %4$d.</string>
     <string name="deck_no_basic_warnings">No basic warnings.</string>
@@ -196,7 +192,7 @@
     <string name="full_size">Full image</string>
     <string name="art_failed">Could not open this image or link. Check your connection.</string>
     <string name="catalog_update">Update catalog</string>
-    <string name="catalog_updated">Catalog ready · %1$d cards</string>
+    <string name="catalog_updated">Catalog ready · cards %1$d</string>
     <string name="catalog_error">Update failed. Your previous catalog is still available.</string>
     <string name="sample_build">Demo · Fictional cards for testing</string>
     <string name="catalog_provider">Card data and art via Deckodex · Tap for source</string>
@@ -233,6 +229,13 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_restored">Collection and decks restored</string>
     <string name="replace_title">Replace all local data?</string>
-    <string name="replace_info">This backup contains %1$d copies and %2$d decks. It will replace your collection and all decks, including unsaved edits. This cannot be undone.</string>
+    <string name="replace_info">Copies in backup · %1$d. Decks · %2$d. It will replace your collection and all decks, including unsaved edits. This cannot be undone.</string>
     <string name="replace_all">Replace data</string>
+    <string name="language">Language</string>
+    <string name="follow_system">System</string>
+    <string name="settings_version">Version %1$s · unofficial fan app</string>
+    <string name="scan_mode_failure">Live recognition unavailable. Try a photo or find the card manually.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_camera">The scanner reads frames on this device. ML Kit sends usage and diagnostic metrics to Google. Your photos, recognized text and collection are not part of those metrics.</string>
+    <string name="privacy_network">Updating the catalog or opening a full image connects to Deckodex. A request for an image identifies the selected artwork. Only share deck lists or backup files with people you trust.</string>
 </resources>

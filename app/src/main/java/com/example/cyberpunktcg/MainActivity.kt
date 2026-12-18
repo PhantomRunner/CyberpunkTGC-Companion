@@ -2,13 +2,12 @@ package com.example.cyberpunktcg
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import com.example.cyberpunktcg.navigation.CompanionApp
 import com.example.cyberpunktcg.ui.scanner.ScannerActivity
 import com.example.cyberpunktcg.ui.theme.setCompanionContent
 
 // This is the first Activity Android opens. The collection and deck screens live here.
-class MainActivity : ComponentActivity() {
+class MainActivity : CompanionActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setCompanionContent { theme, sensors ->
