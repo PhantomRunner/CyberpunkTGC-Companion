@@ -78,6 +78,7 @@ internal fun SettingsScreen(
                     )
                 }
             }
+            CatalogSettings()
             // Only show the light reading when Auto is on.
             if (themeMode == ThemeMode.AUTO && light != null) {
                 Text(

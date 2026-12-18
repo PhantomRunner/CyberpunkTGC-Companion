@@ -25,8 +25,8 @@ import java.security.MessageDigest
         CardEntity::class, CardSetEntity::class, CardPrintingEntity::class, OwnedPrintingEntity::class,
         DeckEntity::class, DeckLegendEntity::class, DeckItemEntity::class, CatalogImportEntity::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
     exportSchema = true,
 )
 @TypeConverters(CollectionConverters::class)
@@ -66,6 +66,9 @@ internal abstract class CollectionDao {
     suspend fun loadBundledCatalog(readAsset: () -> ByteArray?): Set<String>? = catalogLoadLock.withLock {
         // Keep these IDs in memory so the next screen can skip opening the file.
         bundledPrintingIds?.let { return@withLock it }
+        currentImport()?.takeIf { it.fingerprint.startsWith("api:") }?.let { saved ->
+            return@withLock saved.printingIds.toSet().also { bundledPrintingIds = it }
+        }
         val bytes = readAsset() ?: return@withLock null
         val fingerprint = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
         // Save the IDs with a hash of the file. If the file is the same after a restart, skip
@@ -77,6 +80,23 @@ internal abstract class CollectionDao {
             state
         }
         imported.printingIds.toSet().also { bundledPrintingIds = it }
+    }
+
+    @Query("SELECT * FROM catalog_import WHERE id = 0")
+    abstract suspend fun currentImport(): CatalogImportEntity?
+
+    @Query("SELECT * FROM catalog_import WHERE id = 0")
+    abstract fun observeImport(): Flow<CatalogImportEntity?>
+
+    @Transaction
+    @Query("SELECT * FROM card_printings ORDER BY id")
+    abstract suspend fun allPrintings(): List<CollectionPrinting>
+
+    suspend fun applyUpdate(catalog: CollectionCatalog, hash: String) = catalogLoadLock.withLock {
+        catalog.validateAgainst(allPrintings())
+        val state = CatalogImportEntity("api:" + hash, catalog.printings.map { it.id })
+        writeCatalog(catalog, state)
+        bundledPrintingIds = state.printingIds.toSet()
     }
 
     // A manual import clears the saved check for the app's catalog file.
@@ -101,9 +121,10 @@ internal abstract class CollectionDao {
     // No row means the user owns zero copies.
     @Transaction
     open suspend fun changeQuantity(printingId: String, delta: Int): Boolean {
-        require(delta == -1 || delta == 1)
+        require(delta == -1 || delta in 1..999)
         val current = findQuantity(printingId) ?: 0
         // Use Long for the sum so adding one to the largest Int does not turn it negative.
+        if (current.toLong() + delta > Int.MAX_VALUE) return false
         val quantity = (current.toLong() + delta).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
         // At zero copies, remove the entry from Owned. The edition stays in the catalog.
         if (quantity == 0) {

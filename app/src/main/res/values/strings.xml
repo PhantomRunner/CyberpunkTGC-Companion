@@ -193,4 +193,11 @@
     <string name="deck_select_legend_colors">Select Legends to unlock Main card colors.</string>
     <string name="deck_allowed_colors">Allowed colors: %1$s</string>
     <string name="deck_card_color_warning">%1$s needs a %2$s Legend.</string>
+    <string name="full_size">Full image</string>
+    <string name="art_failed">Could not open this image or link. Check your connection.</string>
+    <string name="catalog_update">Update catalog</string>
+    <string name="catalog_updated">Catalog ready · %1$d cards</string>
+    <string name="catalog_error">Update failed. Your previous catalog is still available.</string>
+    <string name="sample_build">Demo · Fictional cards for testing</string>
+    <string name="catalog_provider">Card data and art via Deckodex · Tap for source</string>
 </resources>

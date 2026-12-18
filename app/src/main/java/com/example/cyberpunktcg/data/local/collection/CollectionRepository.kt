@@ -18,6 +18,7 @@ internal class CollectionRepository(
     private val assets = context.applicationContext.assets
 
     val printings = dao.observePrintings()
+    val imports = dao.observeImport()
     // Count cards off the main thread. Send Home a new total only when the numbers change.
     val statistics = printings.map(::calculateCollectionStatistics)
         .distinctUntilChanged()

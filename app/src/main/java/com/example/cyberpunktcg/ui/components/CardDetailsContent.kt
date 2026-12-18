@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import android.net.Uri
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import com.example.cyberpunktcg.data.local.collection.originalUrl
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +56,27 @@ internal fun CardDetailsContent(
                     )
                 }
                 if (showsSell) Text(stringResource(R.string.card_sell_indicator), style = MaterialTheme.typography.bodyMedium)
+            }
+            originalUrl(imagePath)?.let { url ->
+                val context = LocalContext.current
+                var open by remember(url) { mutableStateOf(false) }
+                var failed by remember(url) { mutableStateOf(false) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { failed = false; open = true }) {
+                        Text(stringResource(R.string.full_size))
+                    }
+                    TextButton(onClick = {
+                        val page = Uri.parse("https://deckodex.com/cyberpunk/card/").buildUpon()
+                            .appendPath(card.id).build()
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, page))
+                        } catch (_: ActivityNotFoundException) {
+                            failed = true
+                        }
+                    }) { Text("Deckodex ↗") }
+                }
+                if (failed) Text(stringResource(R.string.art_failed), color = colors.error)
+                if (open) OriginalArtwork(url, { open = false }, { failed = true; open = false })
             }
             if (!description.isNullOrBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

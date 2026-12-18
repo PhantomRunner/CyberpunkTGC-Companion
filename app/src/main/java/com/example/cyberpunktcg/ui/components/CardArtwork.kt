@@ -1,6 +1,8 @@
 package com.example.cyberpunktcg.ui.components
 
 import android.net.Uri
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,7 +20,13 @@ import java.io.File
 @Composable
 internal fun CardArtwork(path: String?, modifier: Modifier) {
     val placeholder = painterResource(R.drawable.card_art_placeholder)
-    val assetUri = path?.let { Uri.fromFile(File("/android_asset/$COLLECTION_ASSET_DIRECTORY/$it")) }
+    val context = LocalContext.current
+    val assetUri = remember(path, context) {
+        path?.let {
+            val local = File(context.filesDir, it)
+            Uri.fromFile(if (local.isFile) local else File("/android_asset/$COLLECTION_ASSET_DIRECTORY/$it"))
+        }
+    }
     // Pass the image path to Coil. The tile shows a placeholder while it loads.
     val artworkPainter = rememberAsyncImagePainter(
         model = assetUri,

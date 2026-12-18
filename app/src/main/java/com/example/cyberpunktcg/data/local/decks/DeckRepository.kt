@@ -40,7 +40,7 @@ internal class RoomDeckRepository(
             Card(
                 id = card.id, name = card.name, subtitle = card.subtitle, type = card.type, color = card.color,
                 cost = card.cost, power = card.power, ram = card.ram, unitTypes = card.unitTypes,
-                description = "", powerLabel = card.powerLabel, eddies = card.eddies,
+                description = card.description, powerLabel = card.powerLabel, eddies = card.eddies,
                 imagePath = representative.printing.imagePath,
             )
         }

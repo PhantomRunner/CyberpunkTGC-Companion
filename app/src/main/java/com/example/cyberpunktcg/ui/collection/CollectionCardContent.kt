@@ -56,6 +56,7 @@ internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
     val card = printing.card
     CardDetailsContent(
         card = card,
+        description = card.description,
         subtitle = card.subtitle,
         imagePath = printing.printing.imagePath,
         powerLabel = card.powerLabel,

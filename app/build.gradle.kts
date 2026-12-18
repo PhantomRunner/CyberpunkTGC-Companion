@@ -13,11 +13,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.cyberpunktcg"
+        applicationId = "io.github.phantomrunner.tcgcompanion"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -28,12 +28,23 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = if (catalogAssetsDir.isPresent) ".preview" else ".demo"
+            versionNameSuffix = if (catalogAssetsDir.isPresent) "-preview" else "-demo"
+        }
     }
 
     val catalogAssets = catalogAssetsDir.orNull
+    defaultConfig {
+        buildConfigField("boolean", "SAMPLE_CATALOG", (catalogAssets == null).toString())
+    }
     if (catalogAssets == null) {
         sourceSets.named("debug") {
-            assets.srcDir(rootProject.file("local-assets/debug"))
+            assets.srcDir(file("sample"))
         }
     } else {
         val catalog = catalogAssets.resolve("collection/catalog.json")

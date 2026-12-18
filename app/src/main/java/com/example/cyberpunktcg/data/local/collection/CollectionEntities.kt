@@ -26,6 +26,7 @@ internal data class CardEntity(
     val unitTypes: List<String>,
     val eddies: Boolean?,
     val powerLabel: String?,
+    @androidx.room.ColumnInfo(defaultValue = "''") val description: String = "",
 ) : BrowsableCard
 
 // Keep the set name used in the picker, along with its language from the catalog.

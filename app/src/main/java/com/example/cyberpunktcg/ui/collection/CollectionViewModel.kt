@@ -69,6 +69,13 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
     private val quantityChanges = Mutex()
 
     init {
+        viewModelScope.launch {
+            repository.imports.collect { active ->
+                if (active != null) {
+                    mutableState.update { it.copy(catalog = CatalogStatus.Ready(active.printingIds.toSet())) }
+                }
+            }
+        }
         retry()
     }
 
