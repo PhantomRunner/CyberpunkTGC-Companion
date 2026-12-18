@@ -84,9 +84,8 @@ internal fun PrintingLabel(
         modifier = modifier,
     )
     if (includeVariantAndFinish) {
-        val unknown = stringResource(R.string.collection_unknown_value)
-        Text(stringResource(R.string.collection_variant, printing.printing.variant ?: unknown))
-        Text(stringResource(R.string.collection_finish, printing.printing.finish ?: unknown))
+        printing.printing.variant?.let { Text(stringResource(R.string.collection_variant, it)) }
+        printing.printing.finish?.let { Text(stringResource(R.string.collection_finish, it)) }
     }
 }
 

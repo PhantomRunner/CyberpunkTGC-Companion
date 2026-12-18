@@ -210,7 +210,7 @@ internal class ScannerViewModel(
         )
     }
 
-    // Read the same photo again if the first try fails.
+    // A mode change cancels pending matches before rebinding the camera.
     fun setLive(enabled: Boolean) {
         if (uiState.isCapturing) return
         reset()

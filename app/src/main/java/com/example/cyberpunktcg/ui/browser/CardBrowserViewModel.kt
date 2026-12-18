@@ -54,8 +54,11 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
     }
 
     // Filter the list shown on the screen. Leave the original list as it is.
-    fun <T : BrowsableCard> visibleCards(cards: List<T>): List<T> = sortCards(
-        filterCards(cards, uiState), uiState.sortField, uiState.sortDirection,
+    fun <T : BrowsableCard> visibleCards(
+        cards: List<T>,
+        matchesEdition: (T, String) -> Boolean = { _, _ -> false },
+    ): List<T> = sortCards(
+        filterCards(cards, uiState, matchesEdition), uiState.sortField, uiState.sortDirection,
     )
 
     // Keep these keys. Each screen that owns a browser has its own SavedStateHandle.

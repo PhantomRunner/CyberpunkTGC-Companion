@@ -2,6 +2,10 @@ package com.example.cyberpunktcg.ui.collection
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -72,7 +76,9 @@ internal fun CatalogBrowser(
     val byCard = remember(printings) { printings.groupBy { it.card.id } }
     val browserState = browser.uiState
     val visible = remember(byCard, browser, browserState) {
-        browser.visibleCards(byCard.values.map { it.first().card })
+        browser.visibleCards(byCard.values.map { it.first().card }) { card, query ->
+            byCard.getValue(card.id).any { it.printing.collectorNumber.contains(query, ignoreCase = true) }
+        }
     }
     // Save the card ID so rotation can reopen the picker with the current data from Room.
     var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -154,7 +160,15 @@ internal fun EditionPicker(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PrintingLabel(printing, includeVariantAndFinish = true)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CardArtworkFrame(printing.printing.imagePath, card.color, Modifier.width(78.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                PrintingLabel(printing, includeVariantAndFinish = true)
+                            }
+                        }
                         editionContent(printing, onDismiss)
                     }
                 }

@@ -66,6 +66,9 @@ internal fun CollectionScreen(
                 } else {
                     CatalogBrowser(state, browser, onRetry) { printing, _ ->
                         OwnedQuantityControls(printing, onChangeQuantity)
+                        androidx.compose.material3.TextButton(onClick = { onOpenPrinting(printing.printing.id) }) {
+                            Text(stringResource(R.string.card_details))
+                        }
                     }
                 }
             }
@@ -103,8 +106,9 @@ private fun OwnedCards(
     val browserState = browser.uiState
     // Update the list when counts change, even if the filters stay the same.
     val visible = remember(owned, browser, browserState) {
-        browser.visibleCards(owned.values.map { it.first().card })
-            .flatMap { owned.getValue(it.id) }
+        browser.visibleCards(owned.values.map { it.first().card }) { card, query ->
+            owned.getValue(card.id).any { it.printing.collectorNumber.contains(query, ignoreCase = true) }
+        }.flatMap { owned.getValue(it.id) }
     }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
