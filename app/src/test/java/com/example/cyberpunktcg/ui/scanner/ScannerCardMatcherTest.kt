@@ -84,6 +84,25 @@ class ScannerCardMatcherTest {
         assertTrue(matchScannerCards(" … ", catalog).isEmpty())
     }
 
+    @Test
+    fun shortNumbersRespectSetsAndConflictingNamesStayPending() {
+        fun edition(id: String, name: String, number: String, set: String): CollectionPrinting {
+            val p = printing(id, name)
+            return p.copy(printing = p.printing.copy(id = "$id-$number-$set", collectorNumber = number, setId = set),
+                cardSet = p.cardSet.copy(id = set))
+        }
+        val catalog = listOf(edition("a", "Scout", "141", "K1"), edition("a", "Scout", "B141", "K1"),
+            edition("b", "Gate", "B001", "K1"), edition("c", "Road", "B001", "K2"))
+        assertEquals(2, matchScannerCards("141", catalog).single().editions.size)
+        assertEquals("a", identifyScan("Scout", catalog).cardId)
+        assertEquals(null, identifyScan("Scout", catalog).printingId)
+        assertEquals(null, identifyScan("141", catalog).printingId)
+        assertEquals("a-B141-K1", identifyScan("Scout\nb141", catalog).printingId)
+        assertEquals(null, identifyScan("B001", catalog).cardId)
+        assertEquals("c", identifyScan("K2 B001", catalog).cardId)
+        assertEquals(null, identifyScan("Gate\nK2 B001", catalog).cardId)
+    }
+
     private fun printing(cardId: String, name: String, subtitle: String = "", id: String = cardId) =
         CollectionPrinting(
             printing = CardPrintingEntity(id, cardId, "set", "004", null, null, null),

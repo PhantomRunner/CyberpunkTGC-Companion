@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.cyberpunktcg.data.local.collection.*
 import com.example.cyberpunktcg.data.model.Deck
+import com.example.cyberpunktcg.domain.*
 import com.example.cyberpunktcg.data.model.DeckItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -61,6 +62,34 @@ class DeckDatabaseTest {
         assertEquals(original, parse(text))
         assertEquals(list.trim(), text)
         assertTrue(dao.allPrintings().none { it.quantity != 0 || it.unassigned != null })
+    }
+
+    @Test
+    fun scanResumesAndCommitsOnlyOnceEvenAfterFailure() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        val catalog = deckCatalog(dao.allPrintings())
+        val stack = ScanStack(ScanTarget.NEW, name = "Example", lines = listOf(
+            ScanLine("main", "main-paper", 1), ScanLine("main", quantity = 3)), mode = StockMode.ALL)
+        val bad = stack.copy(lines = stack.lines + ScanLine("main", "missing"))
+        dao.startSession(bad.record())
+        val plan = bad.plan(catalog.cards, emptyMap())
+        assertTrue(runCatching { db.confirmStack(bad, plan, null, null) }.isFailure)
+        assertTrue(db.deckDao().allDecks().isEmpty())
+        assertEquals(0L, calculateCollectionStatistics(dao.allPrintings()).totalCards)
+        assertEquals(1, dao.updateSession(stack.token, stack.record().payload))
+        db.close()
+        val again = open()
+        val resumed = again.collectionDao().session()!!.decodeStack()
+        assertEquals(stack, resumed)
+        val valid = resumed.plan(catalog.cards, emptyMap())
+        again.confirmStack(resumed, valid, null, null)
+        assertTrue(runCatching { again.confirmStack(resumed, valid, null, null) }.isFailure)
+        assertEquals(0, again.collectionDao().updateSession(stack.token, stack.record().payload))
+        assertEquals(3, again.deckDao().allDecks().single().toDeck().mainCardCount)
+        assertEquals(4L, calculateCollectionStatistics(again.collectionDao().allPrintings()).totalCards)
+        assertEquals(null, again.collectionDao().session())
     }
 
     @Test
