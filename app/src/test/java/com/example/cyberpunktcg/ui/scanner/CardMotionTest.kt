@@ -31,6 +31,13 @@ class CardMotionTest {
         assertEquals(0, feed(card, 500))
     }
 
+    @Test fun focusAndContrastLossCannotRearmTheSameFace() {
+        assertEquals(1, feed(card, 14))
+        val soft = IntArray(card.size) { 108 + card[it] / 8 + it % 4 }
+        assertEquals(0, feed(soft, 10))
+        assertEquals(0, feed(card, 15))
+    }
+
     @Test fun newFaceRequiresStability() {
         assertEquals(1, feed(card, 15))
         val other = IntArray(card.size) { 255 - card[it] }

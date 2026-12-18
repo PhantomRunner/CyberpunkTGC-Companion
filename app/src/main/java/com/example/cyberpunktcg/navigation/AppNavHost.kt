@@ -58,6 +58,7 @@ internal fun AppNavHost(
     sensors: SensorsViewModel,
     decksViewModel: DecksViewModel,
     onEditorBack: () -> Unit,
+    onSingleScanner: () -> Unit,
     onTabSelected: (AppDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -257,10 +258,14 @@ internal fun AppNavHost(
                 CardDetailsScreen(card)
             }
         }
-        composable(AppDestination.Scanner.route) { entry ->
-            // Android may restore the old Scanner route. Close it because Scanner now has its
-            // own Activity.
-            LaunchedEffect(entry) { navController.popBackStack() }
+        composable(AppDestination.Scanner.route) {
+            DeckDataState(decksViewModel) {
+                com.example.cyberpunktcg.ui.scanner.StackScreen(
+                    decks = decksViewModel,
+                    single = onSingleScanner,
+                    exit = { navController.popBackStack() },
+                )
+            }
         }
         composable(AppDestination.Settings.route) {
             val light = if (themeMode == ThemeMode.AUTO) {

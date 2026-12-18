@@ -28,6 +28,11 @@ internal class CardMotion {
         val moving = prev != null && changedArea(prev, pixels) > 0.13
         if (base != null && !changed) {
             val area = changedArea(base, pixels)
+            // Focus hunting reduces contrast while preserving the spatial pattern.
+            if (area > 0.39 && samePattern(base, pixels)) {
+                movingFrames = 0
+                return false
+            }
             // Several frames of displacement, or a decisive occlusion, including a hand.
             movingFrames = if (area > 0.39) movingFrames + 1 else 0
             if (area > 0.68 || movingFrames >= 2) changed = true
@@ -49,6 +54,22 @@ internal class CardMotion {
         changed = false
         movingFrames = 0
         return true
+    }
+
+    private fun samePattern(a: IntArray, b: IntArray): Boolean {
+        val xMean = a.average()
+        val yMean = b.average()
+        var xx = 0.0
+        var yy = 0.0
+        var xy = 0.0
+        for (i in a.indices) {
+            val x = a[i] - xMean
+            val y = b[i] - yMean
+            xx += x * x
+            yy += y * y
+            xy += x * y
+        }
+        return xy > 0 && xy * xy > 0.64 * xx * yy
     }
 
     private fun hasDetail(a: IntArray): Boolean {

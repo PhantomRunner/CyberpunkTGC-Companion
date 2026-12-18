@@ -68,7 +68,7 @@ internal fun CompanionApp(
 
     val onTabSelected: (AppDestination) -> Unit = { selectedTab ->
         when {
-            selectedTab == AppDestination.Scanner -> onOpenScanner()
+            selectedTab == AppDestination.Scanner -> navController.navigate(selectedTab.route) { launchSingleTop = true }
             selectedTab != currentDestination.mainTab -> navigateToMainTab(navController, selectedTab)
         }
     }
@@ -98,7 +98,7 @@ internal fun CompanionApp(
 
     Scaffold(
         topBar = {
-            AppTopBar(
+            if (currentDestination != AppDestination.Scanner) AppTopBar(
                 titleResId = if (currentDestination == AppDestination.Home) {
                     R.string.app_short_name
                 } else {
@@ -109,7 +109,7 @@ internal fun CompanionApp(
             )
         },
         bottomBar = {
-            AppBottomBar(
+            if (currentDestination != AppDestination.Scanner) AppBottomBar(
                 selectedTab = currentDestination.mainTab,
                 onTabSelected = onTabSelected,
             )
@@ -122,6 +122,7 @@ internal fun CompanionApp(
             sensors = sensors,
             decksViewModel = decksViewModel,
             onEditorBack = onBack,
+            onSingleScanner = onOpenScanner,
             onTabSelected = onTabSelected,
             modifier = Modifier
                 .fillMaxSize()

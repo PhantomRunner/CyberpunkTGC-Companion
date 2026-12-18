@@ -63,7 +63,8 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
             }
         }
     }
-    private var ownedQuantities: Map<String, Int> by mutableStateOf(emptyMap())
+    var ownedQuantities: Map<String, Int> by mutableStateOf(emptyMap())
+        private set
     var isLoading by mutableStateOf(true)
         private set
     var loadFailed by mutableStateOf(false)
@@ -282,6 +283,11 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
             previewOrders = previewOrders - deckId
             true
         }
+    }
+
+    fun scannedDeckSaved(deck: Deck) {
+        decks = if (decks.any { it.id == deck.id }) decks.map { if (it.id == deck.id) deck else it } else decks + deck
+        discardChanges(deck.id)
     }
 
     // Throw away the edits and preview order. Keep the saved deck.

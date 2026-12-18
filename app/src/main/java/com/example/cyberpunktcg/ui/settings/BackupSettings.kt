@@ -80,6 +80,7 @@ internal class BackupModel(app: Application) : AndroidViewModel(app) {
         pending = null
         perform {
             database.restoreBackup(backup)
+            com.example.cyberpunktcg.ui.scanner.cleanReview(getApplication())
             R.string.backup_restored
         }
     }

@@ -200,7 +200,6 @@
     <string name="auto_compatible">Показаны карты, подходящие легендам. Неизвестную RAM проверьте вручную.</string>
     <string name="ram_unchecked">RAM не проверена</string>
     <string name="missing_total">Не хватает копий · %1$d</string>
-    <string name="incompatible_count">Несовместимые карты · %1$d</string>
     <string name="remove_incompatible">Убрать все несовместимые</string>
     <string name="remove_one">− 1 копия</string>
     <string name="paste_deck">Вставить список</string>
@@ -229,7 +228,7 @@
     <string name="backup_saved">Копия сохранена</string>
     <string name="backup_restored">Коллекция и колоды восстановлены</string>
     <string name="replace_title">Заменить все данные?</string>
-    <string name="replace_info">Карт в копии — %1$d, колод — %2$d. Ваша коллекция и все колоды, включая несохранённые изменения, будут заменены. Отменить это действие нельзя.</string>
+    <string name="replace_info">Карт в копии — %1$d, колод — %2$d. Ваша коллекция и все колоды, включая несохранённые изменения, будут заменены. Отменить это действие нельзя. Незавершённое сканирование и его снимки будут удалены.</string>
     <string name="replace_all">Заменить данные</string>
     <string name="language">Язык</string>
     <string name="follow_system">Авто</string>

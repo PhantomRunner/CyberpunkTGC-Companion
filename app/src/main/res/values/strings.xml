@@ -200,7 +200,6 @@
     <string name="auto_compatible">Showing cards that match your Legends. Unknown RAM needs a manual check.</string>
     <string name="ram_unchecked">RAM unverified</string>
     <string name="missing_total">Missing copies · %1$d</string>
-    <string name="incompatible_count">Incompatible cards · %1$d</string>
     <string name="remove_incompatible">Remove all incompatible cards</string>
     <string name="remove_one">− 1 copy</string>
     <string name="paste_deck">Paste deck</string>
@@ -229,7 +228,7 @@
     <string name="backup_saved">Backup saved</string>
     <string name="backup_restored">Collection and decks restored</string>
     <string name="replace_title">Replace all local data?</string>
-    <string name="replace_info">Copies in backup · %1$d. Decks · %2$d. It will replace your collection and all decks, including unsaved edits. This cannot be undone.</string>
+    <string name="replace_info">Copies in backup · %1$d. Decks · %2$d. It will replace your collection and all decks, including unsaved edits. This cannot be undone. This also discards pending scans and their photos.</string>
     <string name="replace_all">Replace data</string>
     <string name="language">Language</string>
     <string name="follow_system">System</string>

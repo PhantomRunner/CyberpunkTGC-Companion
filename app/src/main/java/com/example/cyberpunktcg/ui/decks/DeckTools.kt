@@ -98,9 +98,11 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                     },
                     modifier = Modifier.fillMaxWidth(), enabled = !busy, minLines = 4, maxLines = 7,
                     placeholder = {
-                        Text(if (com.example.cyberpunktcg.BuildConfig.SAMPLE_CATALOG)
-                            "Legends (1)\n1 × Relay Guide — Off Shift\nMain (3)\n3 × Patch Panel"
-                            else "Legends (1)\n1 × MS01-001\nMain (3)\n3 × MS01-006")
+                        val legend = model.legends.firstOrNull()
+                        val unit = model.mainCards.firstOrNull()
+                        fun label(card: com.example.cyberpunktcg.data.model.Card?) =
+                            listOfNotNull(card?.name, card?.subtitle).filter { it.isNotBlank() }.joinToString(": ")
+                        Text("# ${stringResource(R.string.import_title)}\n// Legends (1)\n1 ${label(legend)}\n// Main (3)\n3 ${label(unit)}")
                     },
                 )
                 if (tooLong) Text(stringResource(R.string.import_size), color = MaterialTheme.colorScheme.error)
@@ -118,9 +120,14 @@ internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) 
                         issue.choices.forEach { card ->
                             TextButton(onClick = {
                                 model.pendingImport = text.lines().mapIndexed { i, line ->
-                                    if (i == issue.line) line.trimEnd() + " [${card.id}]" else line
+                                    if (i == issue.line) {
+                                        val quantity = line.trim().takeWhile(Char::isDigit)
+                                        val title = listOf(card.name, card.subtitle).filter(String::isNotBlank).joinToString(": ")
+                                        if (issue.choices.count { it.name == card.name && it.subtitle == card.subtitle } == 1)
+                                            "$quantity $title" else "$quantity $title [${card.id}]"
+                                    } else line
                                 }.joinToString("\n")
-                            }) { Text("${card.name} ${card.subtitle} · ${card.id}") }
+                            }) { Text("${card.name} ${card.subtitle} · ${card.numbers.firstOrNull()?.substringAfterLast('-')?.uppercase().orEmpty()}") }
                         }
                     }
                     Text(stringResource(R.string.missing_total, preview.checks.missingCount))

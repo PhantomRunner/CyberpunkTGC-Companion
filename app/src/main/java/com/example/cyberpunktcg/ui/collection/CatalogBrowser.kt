@@ -73,7 +73,7 @@ internal fun CatalogBrowser(
         return
     }
 
-    // Search by card name, then show all its editions when the user opens the picker.
+    // Filter by game card, then retain only the individual editions matching the number.
     val browserState = browser.uiState
     val query = browserState.query.trim()
     val byCard = remember(printings, query) { printings.searchNumbers(query).groupBy { it.card.id } }
@@ -82,7 +82,7 @@ internal fun CatalogBrowser(
             term.isCardNumber() || byCard.getValue(card.id).any { it.printing.id.equals(term, true) }
         }.flatMap { byCard.getValue(it.id) }.searchNumbers(query)
     }
-    var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedPrintingId by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     CardBrowser(
@@ -105,16 +105,16 @@ internal fun CatalogBrowser(
             onClick = {
                 keyboard?.hide()
                 focusManager.clearFocus()
-                selectedCardId = edition.printing.id
+                selectedPrintingId = edition.printing.id
             },
         )
     }
 
-    visible.find { it.printing.id == selectedCardId }?.let { edition ->
+    visible.find { it.printing.id == selectedPrintingId }?.let { edition ->
         EditionPicker(
             editions = listOf(edition),
             saveFailed = state.saveFailed,
-            onDismiss = { selectedCardId = null },
+            onDismiss = { selectedPrintingId = null },
             editionContent = editionContent,
         )
     }
