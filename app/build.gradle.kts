@@ -8,6 +8,51 @@ plugins {
 
 val catalogAssetsDir = providers.gradleProperty("catalogAssetsDir").map { rootProject.file(it) }
 
+// The repository contains no publication keys. Build secrets are read only at build time.
+val releaseStore = providers.environmentVariable("TCG_KEYSTORE")
+val verifyReleaseInputs by tasks.registering {
+    group = "verification"
+    doLast {
+        val root = requireNotNull(catalogAssetsDir.orNull) {
+            "A release needs -PcatalogAssetsDir pointing to a private catalog. See README."
+        }
+        val collection = root.resolve("collection")
+        val response = groovy.json.JsonSlurper().parse(collection.resolve("catalog.json")) as Map<*, *>
+        val cards = response["cards"] as? List<*> ?: error("No cards in catalog")
+        require(response["game"] == "cyberpunk" && response["version"] == "v1" &&
+            cards.isNotEmpty() && cards.size == response["count"]) { "Invalid or demo catalog" }
+        val numbers = mutableSetOf<String>()
+        val editions = mutableSetOf<String>()
+        val expected = mutableSetOf("collection/catalog.json")
+        val pattern = Regex("https://img[.]deckodex[.]com/([a-zA-Z0-9_-]+[.]webp)")
+        for (row in cards) {
+            val card = row as Map<*, *>
+            require(numbers.add(card["cardNumber"] as String) && (card["name"] as String).isNotBlank())
+            val prints = card["prints"] as List<*>
+            require(prints.isNotEmpty())
+            for (record in prints) {
+                val print = record as Map<*, *>
+                require(editions.add(print["cardId"] as String))
+                val match = requireNotNull(pattern.matchEntire(print["imageUrl"] as String))
+                val name = "collection/card-images/" + match.groupValues[1]
+                val file = root.resolve(name)
+                require(file.isFile && file.length() in 32L..1_000_000L) { "Invalid thumbnail: $name" }
+                expected += name
+            }
+        }
+        require(root.walkTopDown().filter { it.isFile }.all { it.relativeTo(root).invariantSeparatorsPath in expected }) {
+            "Unexpected files in catalogAssetsDir. Only the snapshot and its thumbnails belong here."
+        }
+        require(releaseStore.isPresent && file(releaseStore.get()).isFile &&
+            !System.getenv("TCG_STORE_PASSWORD").isNullOrEmpty()) { "Configure private signing before creating a release." }
+        logger.lifecycle("Private catalog: ${numbers.size} cards and ${editions.size} printings")
+    }
+}
+
+tasks.matching { it.name == "mergeReleaseAssets" || it.name == "packageRelease" }.configureEach {
+    dependsOn(verifyReleaseInputs)
+}
+
 android {
     namespace = "com.example.cyberpunktcg"
     compileSdk = 36
@@ -16,8 +61,9 @@ android {
         applicationId = "io.github.phantomrunner.tcgcompanion"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        val candidate = providers.gradleProperty("releaseCandidate").orNull == "true"
+        versionCode = if (candidate) 1 else 2
+        versionName = if (candidate) "1.0.0-rc.1" else "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -31,7 +77,21 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        if (releaseStore.isPresent) {
+            create("privateRelease") {
+                storeFile = file(releaseStore.get())
+                storePassword = System.getenv("TCG_STORE_PASSWORD")
+                keyAlias = System.getenv("TCG_ALIAS") ?: "companion"
+                keyPassword = System.getenv("TCG_KEY_PASSWORD") ?: storePassword
+            }
+        }
+    }
+
     buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("privateRelease")
+        }
         debug {
             applicationIdSuffix = if (catalogAssetsDir.isPresent) ".preview" else ".demo"
             versionNameSuffix = if (catalogAssetsDir.isPresent) "-preview" else "-demo"

@@ -13,6 +13,10 @@ local.properties
 .DS_Store
 
 # Signing material and local secrets
+*.p12
+*.dpapi
+*.apk
+*.aab
 *.jks
 *.keystore
 keystore.properties
