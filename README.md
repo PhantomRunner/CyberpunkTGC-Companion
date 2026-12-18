@@ -45,7 +45,7 @@ In **Collection** → **All cards**, search by name or collector number. `141` s
 3. In **Review stack**, check the quantities. Resolve each unknown card using the picture, manual search or a retake. You can leave the edition undecided and choose it later in the stash. Assigning an edition transfers copies without increasing your total.
 4. Deck scans leave the stash unchanged by default. **Add missing** covers the shortage across the entire deck up to the number scanned. **Add all scanned** includes copies over the deck limit. Review excluded cards before confirming. One confirmation saves the stack and any current edits to the target deck.
 
-Back keeps the stack for later. Discarding it removes its temporary images. Android may clear cached photos when storage is low. Stored card counts survive independently of these photos.
+Back keeps the stack for later. When you return, the current deck takes priority. If the editor lost unsaved work and the saved deck is unchanged, choose **Use earlier draft** to include the snapshot taken at the start of scanning. Discarding it removes its temporary images. Android may clear cached photos when storage is low. Stored card counts survive independently of these photos.
 
 Every saved deck can use the entire collection. **Check together** adds up the needs of selected decks, including Legends and sideboards. If two decks need two copies each and you own three, each deck works independently and you need one extra copy to assemble both.
 

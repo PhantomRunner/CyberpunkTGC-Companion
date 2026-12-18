@@ -28,6 +28,11 @@ internal data class ScanStack(
     val saved: Deck? = null,
 )
 
+// A snapshot can outlive an explicit discard in the editor. Only restore it by request,
+// and only when neither the saved deck nor the live editor has changed underneath it.
+internal fun ScanStack.recoverableDraft(savedNow: Deck?, editor: Deck?): Deck? =
+    draft?.takeIf { it.id == deckId && savedNow != null && savedNow == saved && editor == savedNow && it != editor }
+
 internal data class ScanPlan(
     val deck: Deck?,
     val accepted: Map<String, Int>,

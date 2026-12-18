@@ -66,4 +66,5 @@
     <string name="fan_notice">Unofficial fan project. Neither WeirdCo nor CD PROJEKT RED endorses this app. Game content belongs to its respective owners.</string>
     <string name="privacy_stack">Unresolved card photos are kept in temporary storage on this device. Resolving a card or discarding a stack removes its photos. Player backups exclude scans and photos.</string>
     <string name="tiny_settings">Settings</string>
+    <string name="restore_scan_draft">Use earlier draft · %1$s (%2$d + %3$d + %4$d)</string>
 </resources>

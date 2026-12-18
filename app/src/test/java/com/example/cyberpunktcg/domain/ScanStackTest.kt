@@ -32,4 +32,18 @@ class ScanStackTest {
         assertEquals(0, stack.plan(cards, held, full).stocked)
         assertEquals(0, stack.copy(lines = listOf(ScanLine("demo1"))).plan(cards, held, existing).added)
     }
+
+    @Test fun archivedDraftDoesNotReplaceNewerEditsOrRecreateADeletedDeck() {
+        val saved = Deck("a", "Saved")
+        val draft = saved.copy(items = listOf(DeckItem("demo2", 1)))
+        val newer = saved.copy(name = "Updated")
+        val session = batch.copy(target = ScanTarget.MAIN, deckId = saved.id, saved = saved, draft = draft)
+        assertEquals(draft, session.recoverableDraft(saved, saved))
+        assertNull(session.recoverableDraft(saved, newer))
+        assertNull(session.recoverableDraft(newer, newer))
+        assertNull(session.recoverableDraft(null, null))
+        assertEquals("Updated", session.plan(cards, held, newer).deck!!.name)
+        assertEquals(3, session.plan(cards, held, saved).added)
+        assertEquals(2, session.plan(cards, held, draft).added)
+    }
 }

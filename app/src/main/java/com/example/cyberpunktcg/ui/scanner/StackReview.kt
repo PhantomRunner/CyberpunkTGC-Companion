@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.domain.*
+import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.ui.collection.EditionPicker
 import com.example.cyberpunktcg.ui.decks.DecksViewModel
 
@@ -28,6 +29,9 @@ internal fun StackReview(
     modifier: Modifier,
     manual: Boolean,
     showManual: (Boolean) -> Unit,
+    recoverable: Deck?,
+    useDraft: Boolean,
+    toggleDraft: () -> Unit,
     discard: () -> Unit,
     resume: (String?) -> Unit,
     confirm: () -> Unit,
@@ -61,11 +65,17 @@ internal fun StackReview(
                         Text(stringResource(R.string.scan_stash))
                     }
                 } else {
+                    if (recoverable != null) {
+                        FilterChip(useDraft, toggleDraft, enabled = enabled, label = {
+                            Text(stringResource(R.string.restore_scan_draft, recoverable.name,
+                                recoverable.legendIds.size, recoverable.mainCardCount, recoverable.sideCount))
+                        })
+                    }
                     val deck = plan.deck
                     Text(deck.name, style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.stack_deck_total, deck.legendIds.size, deck.mainCardCount, deck.sideCount))
                     if (stack.target == ScanTarget.SIDE) Text(stringResource(R.string.scan_side), color = MaterialTheme.colorScheme.primary)
-                    if (stack.target != ScanTarget.NEW && (stack.draft != null || decks.hasUnsavedChanges(stack.deckId))) {
+                    if (stack.target != ScanTarget.NEW && ((recoverable != null && useDraft) || decks.hasUnsavedChanges(stack.deckId))) {
                         Text(stringResource(R.string.stack_saves_draft))
                     }
                     if (count > accepted) Text(stringResource(R.string.not_in_deck, count - accepted),

@@ -78,14 +78,16 @@ internal fun StackScreen(
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val saved = decks.findDeck(current.deckId)
                 val existing = decks.editingDeck(current.deckId)
-                val source = if (model.restored && current.saved == saved && existing == saved)
-                    current.draft ?: existing else existing
+                val recovered = current.recoverableDraft(saved, existing)
+                var restoreDraft by rememberSaveable(current.token, recovered) { mutableStateOf(false) }
+                val source = if (restoreDraft && recovered != null) recovered else existing
                 val plan = remember(current, decks.cards, decks.ownedQuantities, source) {
                     if (source == null && current.target in listOf(ScanTarget.MAIN, ScanTarget.SIDE)) null
                     else current.plan(decks.cards, decks.ownedQuantities, source)
                 }
                 StackReview(
                     current, model, decks, plan, Modifier.weight(1f), manual, { manual = it },
+                    recoverable = recovered, useDraft = restoreDraft, toggleDraft = { restoreDraft = !restoreDraft },
                     discard = { discard = true },
                     resume = { unavailable = false; model.resume(it) },
                     confirm = {
