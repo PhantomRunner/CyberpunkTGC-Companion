@@ -207,4 +207,14 @@
     <string name="incompatible_count">Incompatible cards · %1$d</string>
     <string name="remove_incompatible">Remove all incompatible cards</string>
     <string name="remove_one">− 1 copy</string>
+    <string name="paste_deck">Paste deck</string>
+    <string name="compare_decks">Check together</string>
+    <string name="compare_hint">Select the decks you want to assemble at the same time. This does not reserve any cards.</string>
+    <string name="enough_cards">You have enough copies.</string>
+    <string name="shortage_line">%1$s · need %2$d · owned %3$d · missing %4$d</string>
+    <string name="import_title">Imported deck</string>
+    <string name="paste_hint">Paste the shared list here. Confirm to save a new deck. Your collection stays unchanged.</string>
+    <string name="import_failed">Could not save this deck. Try again.</string>
+    <string name="import_size">Use a single deck with up to 400 lines and 24,000 characters.</string>
+    <string name="import_issues">Check these lines. For unknown cards, update your catalog in Settings.</string>
 </resources>

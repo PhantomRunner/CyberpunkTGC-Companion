@@ -42,6 +42,22 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
     fun toggleOwned() { onlyOwned = !onlyOwned }
 
     fun missingFor(selection: List<Deck>) = missingCopies(selection, cards, ownedQuantities)
+
+    fun previewImport(text: String, fallback: String) =
+        com.example.cyberpunktcg.domain.previewDeck(text, cards, ownedQuantities, fallback)
+
+    suspend fun importDeck(text: String, fallback: String): Deck? {
+        val preview = previewImport(text, fallback)
+        if (!preview.canSave || isSaving || loadFailed || isLoading) return null
+        val deck = preview.deck.copy(id = UUID.randomUUID().toString())
+        return deck.takeIf {
+            write {
+                repository.createDeck(deck)
+                decks = decks.filterNot { it.id == deck.id } + deck
+                true
+            }
+        }
+    }
     private var ownedQuantities: Map<String, Int> by mutableStateOf(emptyMap())
     var isLoading by mutableStateOf(true)
         private set

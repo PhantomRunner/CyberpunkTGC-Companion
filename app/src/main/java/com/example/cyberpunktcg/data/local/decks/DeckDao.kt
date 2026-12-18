@@ -18,6 +18,12 @@ internal abstract class DeckDao {
     @Insert
     abstract suspend fun createDeck(deck: DeckEntity)
 
+    @Transaction
+    open suspend fun insertWithCards(deck: Deck, createdAt: Long) {
+        createDeck(DeckEntity(deck.id, deck.name, createdAt))
+        check(saveDeck(deck))
+    }
+
     // Save the name and both card lists in one transaction.
     // Keep each card's place so the lists open in the same order next time.
     @Transaction

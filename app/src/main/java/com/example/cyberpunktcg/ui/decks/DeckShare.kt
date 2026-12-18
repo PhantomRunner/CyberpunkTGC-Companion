@@ -38,5 +38,6 @@ internal fun deckShareText(deck: Deck, findCard: (String) -> Card?): String = bu
 // Add the subtitle to help tell cards with the same name apart.
 private fun sharedCardName(id: String, findCard: (String) -> Card?): String {
     val card = findCard(id) ?: return "Unknown card ($id)"
-    return if (card.subtitle.isBlank()) card.name else "${card.name} — ${card.subtitle}"
+    val label = if (card.subtitle.isBlank()) card.name else "${card.name} — ${card.subtitle}"
+    return "$label [$id]"
 }

@@ -119,6 +119,7 @@ internal fun AppNavHost(
                 navController.navigate(deckEditorRoute(deckId)) { launchSingleTop = true }
             }
             MyDecksScreen(
+                model = decksViewModel,
                 decks = decksViewModel.decks,
                 legends = decksViewModel.legends,
                 onDeleteDeck = { id -> scope.launch { decksViewModel.deleteDeck(id) } },

@@ -28,12 +28,12 @@ class DeckShareTest {
             Training deck
 
             Legends (2)
-            1 × Switch Runner
-            1 × Relay Guide — Off Shift
+            1 × Switch Runner [legend-b]
+            1 × Relay Guide — Off Shift [legend-a]
 
             Main (5)
-            3 × Patch Panel
-            2 × Canal Watch
+            3 × Patch Panel [main-b]
+            2 × Canal Watch [main-a]
             """.trimIndent(),
             deckShareText(deck, cards::get),
         )

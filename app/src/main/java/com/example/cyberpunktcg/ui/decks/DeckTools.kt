@@ -1,0 +1,141 @@
+package com.example.cyberpunktcg.ui.decks
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.example.cyberpunktcg.R
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun DeckTools(hasDecks: Boolean, open: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { open("paste") }, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.paste_deck))
+        }
+        if (hasDecks) {
+            OutlinedButton(onClick = { open("compare") }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.compare_decks))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DeckComparison(model: DecksViewModel, close: () -> Unit) {
+    var ids by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val selected = model.decks.filter { it.id in ids }
+    val missing = model.missingFor(selected)
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.compare_decks)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.compare_hint))
+                model.decks.forEach { deck ->
+                    val checked = deck.id in ids
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .toggleable(checked, role = Role.Checkbox) {
+                                ids = ArrayList(if (it) ids + deck.id else ids - deck.id)
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked, null)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(deck.name, style = MaterialTheme.typography.titleSmall)
+                            Text(deck.legendIds.mapNotNull { model.findCard(it)?.name }
+                                .joinToString(" · ").ifEmpty { stringResource(R.string.deck_main_count, deck.mainCardCount) },
+                                style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                if (selected.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text(
+                        if (missing.isEmpty()) stringResource(R.string.enough_cards)
+                        else stringResource(R.string.missing_total, missing.sumOf { it.required - it.owned }),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                    )
+                    missing.forEach {
+                        Text(stringResource(R.string.shortage_line, it.cardName, it.required, it.owned, it.required - it.owned))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(close) { Text(stringResource(R.string.back)) } },
+    )
+}
+
+@Composable
+internal fun PasteDeck(model: DecksViewModel, close: () -> Unit, open: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var tooLong by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val fallback = stringResource(R.string.import_title)
+    val preview = model.previewImport(text, fallback)
+    AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(R.string.paste_deck)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.paste_hint), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {
+                        tooLong = it.length > 24000 || it.count { c -> c == '\n' } > 400
+                        if (!tooLong) text = it
+                    },
+                    modifier = Modifier.fillMaxWidth(), enabled = !busy, minLines = 4, maxLines = 7,
+                    placeholder = { Text("Legends (1)\n1 × Relay Guide — Off Shift\nMain (3)\n3 × Patch Panel") },
+                )
+                if (tooLong) Text(stringResource(R.string.import_size), color = MaterialTheme.colorScheme.error)
+                if (model.writeFailed) Text(stringResource(R.string.import_failed), color = MaterialTheme.colorScheme.error)
+                if (text.isNotBlank()) {
+                    Text(preview.deck.name, style = MaterialTheme.typography.titleMedium)
+                    if (preview.issues.isNotEmpty()) {
+                        Text(stringResource(R.string.import_issues), color = MaterialTheme.colorScheme.error)
+                    }
+                    preview.issues.take(10).forEach { issue ->
+                        Text("#${issue.line + 1} · ${issue.text.take(120)}")
+                        issue.choices.forEach { card ->
+                            TextButton(onClick = {
+                                text = text.lines().mapIndexed { i, line ->
+                                    if (i == issue.line) line.trimEnd() + " [${card.id}]" else line
+                                }.joinToString("\n")
+                            }) { Text("${card.name} ${card.subtitle} · ${card.id}") }
+                        }
+                    }
+                    Text(stringResource(R.string.missing_total, preview.checks.missingCount))
+                    DeckValidationSummary(preview.checks)
+                }
+            }
+        },
+        dismissButton = { TextButton(close, enabled = !busy) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = {
+            Button(
+                enabled = preview.canSave && !tooLong && !busy,
+                onClick = {
+                    if (!busy) {
+                        busy = true
+                        scope.launch {
+                            val deck = model.importDeck(text, fallback)
+                            busy = false
+                            if (deck != null) open(deck.id)
+                        }
+                    }
+                },
+            ) { Text(stringResource(R.string.save_draft)) }
+        },
+    )
+}

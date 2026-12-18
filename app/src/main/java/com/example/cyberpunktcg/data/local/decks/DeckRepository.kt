@@ -58,7 +58,7 @@ internal class RoomDeckRepository(
     // Set the time only when the deck is created. Renaming it should not make it look new on
     // Home.
     override suspend fun createDeck(deck: Deck) {
-        dao.createDeck(DeckEntity(deck.id, deck.name, System.currentTimeMillis()))
+        dao.insertWithCards(deck, System.currentTimeMillis())
     }
 
     override suspend fun saveDeck(deck: Deck): Boolean = dao.saveDeck(deck)
