@@ -93,6 +93,34 @@ class DeckDatabaseTest {
     }
 
     @Test
+    fun scanIntoExistingDraftUsesUnknownStockAndRejectsRacingChanges() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.putUnassigned(UnassignedEntity("main", 2))
+        val catalog = deckCatalog(dao.allPrintings())
+        val saved = Deck("a", "Deck", listOf("legend"))
+        val draft = saved.copy(items = listOf(DeckItem("main", 2)), name = "Draft")
+        db.deckDao().insertWithCards(saved, 1)
+        val stack = ScanStack(ScanTarget.SIDE, saved.id, mode = StockMode.MISSING, saved = saved, draft = draft,
+            lines = listOf(ScanLine("main", "main-paper", 2)))
+        dao.startSession(stack.record())
+        assertEquals(stack, dao.session()!!.decodeStack())
+        val result = stack.plan(catalog.cards, catalog.ownedQuantities, draft)
+        assertEquals(1, result.added)
+        assertEquals(1, result.stocked)
+        val newer = saved.copy(name = "Renamed")
+        db.deckDao().saveDeck(newer)
+        assertTrue(runCatching { db.confirmStack(stack, result, saved, draft) }.isFailure)
+        assertEquals(newer, db.deckDao().allDecks().single().toDeck())
+        assertEquals(stack, dao.session()!!.decodeStack())
+        val revised = draft.copy(name = "Renamed")
+        db.confirmStack(stack, stack.plan(catalog.cards, catalog.ownedQuantities, revised), newer, revised)
+        assertEquals(revised.copy(sideboard = listOf(DeckItem("main", 1))), db.deckDao().allDecks().single().toDeck())
+        assertEquals(3, deckCatalog(dao.allPrintings()).ownedQuantities["main"])
+    }
+
+    @Test
     fun unknownEditionAndSideboardRoundTripWithoutDoubleCounting() = runBlocking {
         val db = open()
         val dao = db.collectionDao()

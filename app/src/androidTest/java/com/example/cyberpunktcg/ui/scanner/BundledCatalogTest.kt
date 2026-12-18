@@ -42,6 +42,8 @@ class BundledCatalogTest {
             val sample = rows.distinctBy { it.card.id }.take(160)
             val file = File.createTempFile("ocr-catalog", ".jpg", context.cacheDir)
             var found = 0
+            var automatic = 0
+            var wrong = 0
             try {
                 for (row in sample) {
                     val bitmap = context.assets.open("collection/" + row.printing.imagePath)
@@ -51,12 +53,17 @@ class BundledCatalogTest {
                     bitmap.recycle()
                     large.recycle()
                     val text = reader.recognize(file)
+                    when (identifyScan(text, rows).cardId) {
+                        row.card.id -> automatic++
+                        null -> Unit
+                        else -> wrong++
+                    }
                     if (matchScannerCards(text, rows).any { it.card.id == row.card.id }) found++
                 }
             } finally {
                 file.delete()
             }
-            Log.i("CatalogCheck", "OCR found $found of ${sample.size} in thumbnail sample")
+            Log.i("CatalogCheck", "OCR found $found of ${sample.size} in thumbnail sample. Stack recognized $automatic, incorrect $wrong")
         }
     }
 }

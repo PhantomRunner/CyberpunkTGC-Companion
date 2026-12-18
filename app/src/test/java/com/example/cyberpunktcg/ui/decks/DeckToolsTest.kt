@@ -92,4 +92,34 @@ class DeckToolsTest {
         assertFalse(validateDeck(changed, cards).hasSideWarning)
         assertEquals(3, changed.transfer("a", true).allItems.first { it.cardId == "b" }.quantity)
     }
+
+    @Test fun changingLegendRamKeepsCopiesUntilScopedRemoval() = runTest {
+        val legend = cards.first().copy(color = CardColor.YELLOW, ram = 1)
+        val leaders = (1..3).map { legend.copy(id = "l$it", name = "L$it") }
+        val weak = legend.copy(id = "weak", name = "Weaker", ram = 0)
+        val unit = cards[1].copy(color = CardColor.YELLOW, ram = 3)
+        val model = modelRule.createModel(leaders + weak + unit)
+        val id = model.createDeck("Test")!!.id
+        repeat(2) { model.addCard(id, unit.id) }
+        model.addCard(id, unit.id, side = true)
+        assertFalse(model.canAddCard(id, unit.id))
+        assertFalse(model.canAddCard(id, unit.id, side = true))
+        model.transfer(id, unit.id, true, null)
+        assertEquals(3, model.cardQuantity(id, unit.id))
+        model.transfer(id, unit.id, false, null)
+        leaders.forEach { model.addLegend(id, it.id) }
+        assertTrue(model.validation(id)!!.incompatibleIds.isEmpty())
+        model.removeLegend(id, "l3")
+        model.addLegend(id, weak.id)
+        assertEquals(setOf(unit.id), model.validation(id)!!.incompatibleIds)
+        assertEquals(1, model.editingDeck(id)!!.sideCount)
+        assertTrue(model.selectableMainCards(id).isEmpty())
+        model.removeIncompatible(id, side = true)
+        assertEquals(0, model.editingDeck(id)!!.sideCount)
+        assertEquals(2, model.editingDeck(id)!!.mainCardCount)
+        assertTrue(model.validation(id)!!.incompatibleIds.isNotEmpty())
+        model.removeIncompatible(id)
+        assertTrue(model.editingDeck(id)!!.allItems.isEmpty())
+        assertEquals(3, model.ownedQuantity(unit.id))
+    }
 }
