@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.collection
 
+import com.example.cyberpunktcg.domain.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,41 +74,45 @@ internal fun CatalogBrowser(
     }
 
     // Search by card name, then show all its editions when the user opens the picker.
-    val byCard = remember(printings) { printings.groupBy { it.card.id } }
     val browserState = browser.uiState
+    val query = browserState.query.trim()
+    val byCard = remember(printings, query) { printings.searchNumbers(query).groupBy { it.card.id } }
     val visible = remember(byCard, browser, browserState) {
-        browser.visibleCards(byCard.values.map { it.first().card }) { card, query ->
-            byCard.getValue(card.id).any { it.printing.collectorNumber.contains(query, ignoreCase = true) }
-        }
+        browser.visibleCards(byCard.values.map { it.first().card }) { card, term ->
+            term.isCardNumber() || byCard.getValue(card.id).any { it.printing.id.equals(term, true) }
+        }.flatMap { byCard.getValue(it.id) }.searchNumbers(query)
     }
-    // Save the card ID so rotation can reopen the picker with the current data from Room.
     var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     CardBrowser(
         cards = visible,
-        itemKey = CardEntity::id,
+        itemKey = { it.printing.id },
         state = browserState,
         onQueryChange = browser::setQuery,
         onTypesChange = browser::setSelectedTypes,
         onColorsChange = browser::setSelectedColors,
         onSortFieldChange = browser::setSortField,
         onSortDirectionChange = browser::setSortDirection,
-    ) { card ->
+    ) { edition ->
         CollectionCardPreview(
-            printing = byCard.getValue(card.id).first(),
+            printing = edition,
+            footer = {
+                PrintingLabel(edition)
+                Text(stringResource(R.string.collection_owned_count, edition.quantity))
+            },
             actionLabel = stringResource(R.string.collection_choose_edition),
             onClick = {
                 keyboard?.hide()
                 focusManager.clearFocus()
-                selectedCardId = card.id
+                selectedCardId = edition.printing.id
             },
         )
     }
 
-    byCard[selectedCardId]?.let { editions ->
+    visible.find { it.printing.id == selectedCardId }?.let { edition ->
         EditionPicker(
-            editions = editions,
+            editions = listOf(edition),
             saveFailed = state.saveFailed,
             onDismiss = { selectedCardId = null },
             editionContent = editionContent,

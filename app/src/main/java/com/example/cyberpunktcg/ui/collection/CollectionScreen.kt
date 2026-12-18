@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.collection
 
+import com.example.cyberpunktcg.domain.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -107,8 +108,8 @@ private fun OwnedCards(
     // Update the list when counts change, even if the filters stay the same.
     val visible = remember(owned, browser, browserState) {
         browser.visibleCards(owned.values.map { it.first().card }) { card, query ->
-            owned.getValue(card.id).any { it.printing.collectorNumber.contains(query, ignoreCase = true) }
-        }.flatMap { owned.getValue(it.id) }
+            owned.getValue(card.id).any { if (query.isCardNumber()) it.printing.collectorNumber.numberRank(query) < 2 else it.printing.id.equals(query, true) }
+        }.flatMap { owned.getValue(it.id) }.searchNumbers(browserState.query.trim())
     }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current

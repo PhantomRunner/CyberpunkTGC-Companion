@@ -16,4 +16,5 @@ data class Card(
     val powerLabel: String? = null,
     val eddies: Boolean? = null,
     val imagePath: String? = null,
+    val numbers: List<String> = emptyList(),
 ) : BrowsableCard

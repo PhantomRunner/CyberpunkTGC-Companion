@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.browser
 
+import com.example.cyberpunktcg.domain.*
 import com.example.cyberpunktcg.data.model.BrowsableCard
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.local.collection.CardEntity
@@ -18,7 +19,9 @@ internal fun <T : BrowsableCard> filterCards(
             is CardEntity -> card.subtitle
             else -> ""
         }
-        val matchesName = card.name.contains(query, ignoreCase = true) ||
+        val matchesName = if (query.isCardNumber()) {
+            if (card is Card) card.numberRankFor(query) < 2 else matchesEdition(card, query)
+        } else card.name.contains(query, ignoreCase = true) ||
             card.id.contains(query, ignoreCase = true) ||
             (card.name + ": " + subtitle).contains(query, ignoreCase = true) ||
             matchesEdition(card, query)

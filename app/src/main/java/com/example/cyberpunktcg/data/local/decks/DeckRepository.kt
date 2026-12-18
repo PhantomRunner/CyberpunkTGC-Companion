@@ -42,6 +42,7 @@ internal class RoomDeckRepository(
                 cost = card.cost, power = card.power, ram = card.ram, unitTypes = card.unitTypes,
                 description = card.description, powerLabel = card.powerLabel, eddies = card.eddies,
                 imagePath = representative.printing.imagePath,
+                numbers = editions.map { it.printing.collectorNumber },
             )
         }
         // Add up copies from every edition to see whether the player can use another copy.

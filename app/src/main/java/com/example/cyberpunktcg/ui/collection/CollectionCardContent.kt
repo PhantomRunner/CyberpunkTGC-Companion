@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.collection
 
+import com.example.cyberpunktcg.domain.printedNumber
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -78,7 +79,7 @@ internal fun PrintingLabel(
     includeVariantAndFinish: Boolean = false,
 ) {
     Text(
-        stringResource(R.string.collection_printing_label, printing.cardSet.name, printing.printing.collectorNumber),
+        stringResource(R.string.collection_printing_label, printing.cardSet.name, printing.printing.collectorNumber.printedNumber()),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,

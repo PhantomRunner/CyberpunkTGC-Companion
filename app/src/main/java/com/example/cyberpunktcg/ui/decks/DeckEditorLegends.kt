@@ -1,5 +1,8 @@
 package com.example.cyberpunktcg.ui.decks
 
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.cyberpunktcg.domain.*
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -135,6 +138,12 @@ internal fun DeckEditorLegendPicker(
                 (view.parent as? DialogWindowProvider)?.window?.navigationBarColor = LegacyNavigationBarScrim.toArgb()
             }
         }
+        var query by rememberSaveable { mutableStateOf("") }
+        val term = query.trim()
+        val filtered = if (term.isCardNumber()) choices.filter { it.numberRankFor(term) < 2 }
+            .sortedBy { it.numberRankFor(term) } else choices.filter {
+                (it.name + ": " + it.subtitle).contains(term, true)
+            }
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(136.dp * fontScale),
@@ -146,6 +155,10 @@ internal fun DeckEditorLegendPicker(
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.choose_legend), style = MaterialTheme.typography.titleLarge)
+                    androidx.compose.material3.OutlinedTextField(
+                        query, { query = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.search_by_name)) }, modifier = Modifier.fillMaxWidth(),
+                    )
                     OwnedFilter(onlyOwned, onToggleOwned)
                     Text(
                         stringResource(R.string.legend_selection_hint),
@@ -154,12 +167,12 @@ internal fun DeckEditorLegendPicker(
                     )
                 }
             }
-            if (choices.isEmpty()) {
+            if (filtered.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.deck_no_owned_legends))
                 }
             }
-            items(choices, key = { "legend_${it.id}" }) { legend ->
+            items(filtered, key = { "legend_${it.id}" }) { legend ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     LegendArtworkPreview(legend)
                     Text(stringResource(R.string.card_ram, legend.ram.cardStat()), style = MaterialTheme.typography.labelMedium)
