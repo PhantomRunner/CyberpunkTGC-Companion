@@ -61,6 +61,11 @@ internal fun <T> CardBrowser(
     onSortDirectionChange: (SortDirection) -> Unit,
     availableTypes: List<CardType> = CardType.entries,
     header: (@Composable () -> Unit)? = null,
+    // The collection adds its own chips here. Reset must clear them together with the rest.
+    extraFilters: (@Composable () -> Unit)? = null,
+    extraFiltersActive: Boolean = false,
+    onResetExtraFilters: () -> Unit = {},
+    emptyMessage: String = stringResource(R.string.no_cards_found),
     cardContent: @Composable (T) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
@@ -133,6 +138,7 @@ internal fun <T> CardBrowser(
                 onFieldChange = onSortFieldChange,
                 onDirectionChange = onSortDirectionChange,
             )
+            extraFilters?.invoke()
         }
         LazyVerticalGrid(
             // Leave more room for each tile when the user has chosen larger text.
@@ -154,15 +160,16 @@ internal fun <T> CardBrowser(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            stringResource(R.string.no_cards_found),
+                            emptyMessage,
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center,
                         )
-                        if (state.query.isNotEmpty() || filterCount > 0) {
+                        if (state.query.isNotEmpty() || filterCount > 0 || extraFiltersActive) {
                             TextButton(onClick = {
                                 onQueryChange("")
                                 onTypesChange(emptySet())
                                 onColorsChange(emptySet())
+                                onResetExtraFilters()
                             }) { Text(stringResource(R.string.browser_reset_search)) }
                         }
                     }

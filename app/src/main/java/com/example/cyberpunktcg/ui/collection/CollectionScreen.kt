@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
+import com.example.cyberpunktcg.data.local.collection.SetProgress
+import com.example.cyberpunktcg.data.local.collection.calculateSetProgress
 import com.example.cyberpunktcg.ui.browser.CardBrowser
 import com.example.cyberpunktcg.ui.browser.CardBrowserViewModel
 
@@ -39,6 +41,10 @@ internal fun CollectionScreen(
     onRetry: () -> Unit,
 ) {
     val grids = rememberSaveableStateHolder()
+    // Older editions outside the current catalog do not count towards a set.
+    val sets = remember(state.printings, state.catalog) {
+        state.activeCatalogPrintings()?.let(::calculateSetProgress).orEmpty()
+    }
     val segmentColors = SegmentedButtonDefaults.colors(
         activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
         activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -66,9 +72,9 @@ internal fun CollectionScreen(
             // Save each grid by tab so switching tabs keeps their scroll positions apart.
             grids.SaveableStateProvider(ownedOnly) {
                 if (ownedOnly) {
-                    OwnedCards(state, browser, onOpenPrinting, onChangeQuantity, onRetry)
+                    OwnedCards(state, browser, sets, onOpenPrinting, onChangeQuantity, onRetry)
                 } else {
-                    CatalogBrowser(state, browser, onRetry, onOpenPrinting)
+                    CatalogBrowser(state, browser, onRetry, onOpenPrinting, sets)
                 }
             }
         }
@@ -80,6 +86,7 @@ internal fun CollectionScreen(
 private fun OwnedCards(
     state: CollectionUiState,
     browser: CardBrowserViewModel,
+    sets: List<SetProgress>,
     onOpenPrinting: (String) -> Unit,
     onChangeQuantity: (String, Int) -> Unit,
     onRetry: () -> Unit,
@@ -93,8 +100,8 @@ private fun OwnedCards(
         CollectionLoading()
         return
     }
-    val owned = remember(printings) { printings.filter { it.quantity > 0 }.groupBy { it.card.id } }
-    if (owned.isEmpty()) {
+    val stash = remember(printings) { printings.filter { it.quantity > 0 } }
+    if (stash.isEmpty()) {
         CollectionMessage(stringResource(if (printings.any { it.unassigned != null }) R.string.only_unassigned else R.string.stash_empty)) {
             if (state.saveFailed) QuantitySaveError()
         }
@@ -103,6 +110,10 @@ private fun OwnedCards(
 
     // Search and sort by card, then show its owned editions one by one.
     val browserState = browser.uiState
+    val setId = sets.find { it.id == browserState.setId }?.id
+    val owned = remember(stash, setId) {
+        stash.filter { setId == null || it.cardSet.id == setId }.groupBy { it.card.id }
+    }
     // Update the list when counts change, even if the filters stay the same.
     val visible = remember(owned, browser, browserState) {
         browser.visibleCards(owned.values.map { it.first().card }) { card, query ->
@@ -124,6 +135,11 @@ private fun OwnedCards(
             onColorsChange = browser::setSelectedColors,
             onSortFieldChange = browser::setSortField,
             onSortDirectionChange = browser::setSortDirection,
+            extraFilters = if (sets.isEmpty()) null else {
+                { SetFilters(sets, browser, showMissing = false) }
+            },
+            extraFiltersActive = setId != null,
+            onResetExtraFilters = { browser.setSet(null) },
         ) { printing ->
             CollectionCardPreview(
                 printing = printing,

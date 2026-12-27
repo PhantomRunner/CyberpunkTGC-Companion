@@ -33,7 +33,7 @@ Companion answers these questions. Scan your cards with the camera, build a deck
 </tr>
 </table>
 
-**Also inside:** share a deck as text, save a backup file, choose a light or dark theme, and undo a card you removed by mistake.
+**Also inside:** follow your progress in every set, share a deck as text, save a backup file, choose a light or dark theme, and undo a card you removed by mistake.
 
 ## How do I start?
 
@@ -103,6 +103,8 @@ Once a day on Wi-Fi the app looks up the latest release in this repository, down
 <summary><b>Collection and scanning a stack</b></summary>
 
 In **Collection** → **All cards**, search by name or collector number. `141` shows the exact number before variants like `B141`. Type `b141` to narrow the results. The stash shows individual printings. The deck builder combines them.
+
+Tap **Set** to see how much of each set you have and to show only one of them. **Missing** leaves the cards you still need. A card counts once you own any of its editions from that set. Copies without an edition do not count until you choose one.
 
 1. Open **Scan**. Select the stash, a new deck, an existing deck or its sideboard. For an individual stash entry there is also a single-photo mode. You can search manually without a camera.
 2. Keep the phone still and slide the top card away after the beep. A different tone flags an uncertain card. Set it aside and keep scanning. The camera needs to see motion between identical copies.

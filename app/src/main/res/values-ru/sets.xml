@@ -1,0 +1,9 @@
+<resources>
+    <string name="sets_filter">Сет</string>
+    <string name="sets_missing">Не хватает</string>
+    <string name="sets_title">Прогресс по сетам</string>
+    <string name="sets_hint">Карта засчитана, если у вас есть любое её издание из этого сета. Копии без издания пока не учитываются.</string>
+    <string name="sets_all">Все сеты</string>
+    <string name="sets_progress">Карты: %1$d из %2$d · Издания: %3$d из %4$d</string>
+    <string name="sets_complete">Здесь всё собрано</string>
+</resources>

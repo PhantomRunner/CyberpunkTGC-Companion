@@ -25,6 +25,8 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
                 ?.let { CardSortField.valueOf(it) } ?: CardSortField.NAME,
             sortDirection = savedStateHandle.get<String>(SORT_DIRECTION)
                 ?.let { SortDirection.valueOf(it) } ?: SortDirection.ASCENDING,
+            setId = savedStateHandle[SET],
+            missingOnly = savedStateHandle[MISSING] ?: false,
         ),
     )
         private set
@@ -55,6 +57,16 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
         uiState = uiState.copy(sortDirection = direction)
     }
 
+    fun setSet(setId: String?) {
+        savedStateHandle[SET] = setId
+        uiState = uiState.copy(setId = setId)
+    }
+
+    fun setMissingOnly(missingOnly: Boolean) {
+        savedStateHandle[MISSING] = missingOnly
+        uiState = uiState.copy(missingOnly = missingOnly)
+    }
+
     // Filter the list shown on the screen. Leave the original list as it is.
     fun <T : BrowsableCard> visibleCards(
         cards: List<T>,
@@ -73,5 +85,7 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
         const val COLORS = "collection_colors"
         const val SORT_FIELD = "collection_sort_field"
         const val SORT_DIRECTION = "collection_sort_direction"
+        const val SET = "collection_set"
+        const val MISSING = "collection_missing"
     }
 }

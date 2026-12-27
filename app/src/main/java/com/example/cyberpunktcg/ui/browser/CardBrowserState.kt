@@ -10,4 +10,7 @@ internal data class CardBrowserState(
     val selectedColors: Set<CardColor> = emptySet(),
     val sortField: CardSortField = CardSortField.NAME,
     val sortDirection: SortDirection = SortDirection.ASCENDING,
+    // Only the collection groups cards by set. Deck screens leave both of these alone.
+    val setId: String? = null,
+    val missingOnly: Boolean = false,
 )

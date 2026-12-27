@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.local.collection.CardEntity
 import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
+import com.example.cyberpunktcg.data.local.collection.SetProgress
+import com.example.cyberpunktcg.data.local.collection.missingFromSets
 import com.example.cyberpunktcg.ui.browser.CardBrowser
 import com.example.cyberpunktcg.ui.browser.CardBrowserViewModel
 
@@ -45,6 +47,7 @@ internal fun CatalogBrowser(
     browser: CardBrowserViewModel,
     onRetry: () -> Unit,
     onOpenPrinting: ((String) -> Unit)? = null,
+    sets: List<SetProgress> = emptyList(),
     editionContent: @Composable (printing: CollectionPrinting, dismiss: () -> Unit) -> Unit = { _, _ -> },
 ) {
     if (state.readFailed) {
@@ -77,7 +80,14 @@ internal fun CatalogBrowser(
     // Filter by game card, then retain only the individual editions matching the number.
     val browserState = browser.uiState
     val query = browserState.query.trim()
-    val byCard = remember(printings, query) { printings.searchNumbers(query).groupBy { it.card.id } }
+    // Scanner passes no sets, so it always searches the whole catalog.
+    val setId = sets.find { it.id == browserState.setId }?.id
+    val missingOnly = sets.isNotEmpty() && browserState.missingOnly
+    val listed = remember(printings, setId, missingOnly) {
+        printings.filter { setId == null || it.cardSet.id == setId }
+            .let { if (missingOnly) it.missingFromSets() else it }
+    }
+    val byCard = remember(listed, query) { listed.searchNumbers(query).groupBy { it.card.id } }
     val visible = remember(byCard, browser, browserState) {
         browser.visibleCards(byCard.values.map { it.first().card }) { card, term ->
             term.isCardNumber() || byCard.getValue(card.id).any { it.printing.id.equals(term, true) }
@@ -95,6 +105,15 @@ internal fun CatalogBrowser(
         onColorsChange = browser::setSelectedColors,
         onSortFieldChange = browser::setSortField,
         onSortDirectionChange = browser::setSortDirection,
+        extraFilters = if (sets.isEmpty()) null else {
+            { SetFilters(sets, browser, showMissing = true) }
+        },
+        extraFiltersActive = setId != null || missingOnly,
+        onResetExtraFilters = {
+            browser.setSet(null)
+            browser.setMissingOnly(false)
+        },
+        emptyMessage = stringResource(if (listed.isEmpty()) R.string.sets_complete else R.string.no_cards_found),
     ) { edition ->
         CollectionCardPreview(
             printing = edition,

@@ -20,6 +20,8 @@ class CardBrowserViewModelTest {
         catalog.setSelectedColors(setOf(CardColor.YELLOW))
         catalog.setSortField(CardSortField.COST)
         catalog.setSortDirection(SortDirection.DESCENDING)
+        catalog.setSet("beta")
+        catalog.setMissingOnly(true)
         assertEquals(listOf("demo6", "demo2"), catalog.visibleCards(DemoCards.cards).map { it.id })
         assertEquals(listOf("demo1"), collection.visibleCards(DemoCards.cards).map { it.id })
         assertEquals(catalog.uiState, CardBrowserViewModel(catalogHandle).uiState)

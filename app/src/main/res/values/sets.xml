@@ -1,0 +1,9 @@
+<resources>
+    <string name="sets_filter">Set</string>
+    <string name="sets_missing">Missing</string>
+    <string name="sets_title">Set progress</string>
+    <string name="sets_hint">A card counts once you own any of its editions from the set. Copies without an edition do not count yet.</string>
+    <string name="sets_all">All sets</string>
+    <string name="sets_progress">Cards %1$d of %2$d · Editions %3$d of %4$d</string>
+    <string name="sets_complete">Nothing is missing here</string>
+</resources>
