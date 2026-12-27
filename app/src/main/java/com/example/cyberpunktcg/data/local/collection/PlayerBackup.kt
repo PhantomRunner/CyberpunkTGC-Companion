@@ -14,6 +14,7 @@ internal data class PlayerBackup(
     val quantities: List<OwnedPrintingEntity>,
     val decks: List<Deck>,
     val unassigned: List<UnassignedEntity> = emptyList(),
+    val shopping: List<ShoppingEntity> = emptyList(),
 )
 
 internal fun List<DeckItem>.itemsJson() = JSONArray(map {
@@ -23,11 +24,16 @@ internal fun List<DeckItem>.itemsJson() = JSONArray(map {
 internal suspend fun CollectionDatabase.exportBackup(): ByteArray {
     val (snapshot, catalog) = withTransaction {
         val owned = collectionDao().allPrintings().mapNotNull { it.owned }
-        PlayerBackup(owned, deckDao().allDecks().map { it.toDeck() }, collectionDao().unassigned()) to collectionDao().currentImport()?.fingerprint
+        PlayerBackup(owned, deckDao().allDecks().map { it.toDeck() }, collectionDao().unassigned(),
+            collectionDao().shopping()) to collectionDao().currentImport()?.fingerprint
     }
     val raw = JSONObject().put("format", "tcgcompanion").put("version", 2)
         .put("unassigned", JSONArray(snapshot.unassigned.map {
             JSONObject().put("cardId", it.cardId).put("quantity", it.quantity)
+        }))
+        // Version 2 readers skip this key, so earlier app versions still open the file.
+        .put("shopping", JSONArray(snapshot.shopping.map {
+            JSONObject().put("cardId", it.cardId).put("wanted", it.wanted)
         }))
         .put("catalog", catalog ?: "unknown")
         .put("owned", JSONArray(snapshot.quantities.map {
@@ -67,6 +73,12 @@ internal suspend fun CollectionDatabase.readBackup(bytes: ByteArray): PlayerBack
         UnassignedEntity(lookup(entry.label("cardId")).id, entry.positive("quantity"))
     }
     require(unassigned.distinctBy { it.cardId }.size == unassigned.size)
+    val list = if (root.has("shopping")) root.getJSONArray("shopping") else JSONArray()
+    val shopping = List(list.length()) { i ->
+        val entry = list.getJSONObject(i)
+        ShoppingEntity(lookup(entry.label("cardId")).id, entry.positive("wanted"))
+    }
+    require(shopping.distinctBy { it.cardId }.size == shopping.size)
     val decks = root.getJSONArray("decks")
     val restored = List(decks.length()) { n ->
         val entry = decks.getJSONObject(n)
@@ -97,7 +109,7 @@ internal suspend fun CollectionDatabase.readBackup(bytes: ByteArray): PlayerBack
         // New IDs also invalidate open editor drafts that refer to replaced decks.
         Deck(UUID.randomUUID().toString(), entry.label("name"), ids, main, side)
     }
-    return PlayerBackup(owned, restored, unassigned)
+    return PlayerBackup(owned, restored, unassigned, shopping)
 }
 
 internal suspend fun CollectionDatabase.restoreBackup(backup: PlayerBackup) = withTransaction {
@@ -108,6 +120,8 @@ internal suspend fun CollectionDatabase.restoreBackup(backup: PlayerBackup) = wi
     collection.session()?.let { collection.endSession(it.token) }
     collection.clearUnassigned()
     backup.unassigned.forEach { collection.putUnassigned(it) }
+    collection.clearWanted()
+    backup.shopping.forEach { collection.putWanted(it) }
     backup.quantities.forEach { collection.upsertOwned(it) }
     val now = System.currentTimeMillis() - backup.decks.size
     backup.decks.forEachIndexed { index, deck -> decks.insertWithCards(deck, now + index) }

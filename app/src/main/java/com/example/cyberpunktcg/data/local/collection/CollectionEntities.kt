@@ -104,6 +104,13 @@ internal class CollectionConverters {
 )
 internal data class UnassignedEntity(@PrimaryKey val cardId: String, val quantity: Int)
 
+// Keep the number of copies the player wants to own, not the number left to buy.
+@Entity(
+    tableName = "shopping_list",
+    foreignKeys = [ForeignKey(entity = CardEntity::class, parentColumns = ["id"], childColumns = ["cardId"])],
+)
+internal data class ShoppingEntity(@PrimaryKey val cardId: String, val wanted: Int)
+
 // There can only be one outstanding stack. The token protects against stale confirmations.
 @Entity(tableName = "scan_session")
 internal data class ScanSessionEntity(val token: String, val payload: String, @PrimaryKey val id: Int = 0)

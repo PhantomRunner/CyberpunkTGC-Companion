@@ -183,9 +183,13 @@ internal fun AppNavHost(
             // Use the deck ID to get the latest draft from the shared ViewModel.
             val deckId = entry.arguments?.getString("deckId")
             val deck = decksViewModel.editingDeck(deckId)
+            val validation = decksViewModel.validation(deckId)
+            val missing = validation?.ownershipWarnings.orEmpty()
             DeckEditorScreen(
                 deck = deck,
-                validation = decksViewModel.validation(deckId),
+                validation = validation,
+                missingListed = decksViewModel.isListed(missing),
+                onAddMissing = { decksViewModel.addToShopping(missing) },
                 onBack = onEditorBack,
                 legends = decksViewModel.legends,
                 onlyOwned = decksViewModel.onlyOwned,

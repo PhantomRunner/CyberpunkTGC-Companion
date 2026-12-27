@@ -19,7 +19,7 @@ internal data class CardRamWarning(
 )
 
 // Show how many copies the deck needs and how many the player owns.
-internal data class CardOwnershipWarning(val cardName: String, val required: Int, val owned: Int)
+internal data class CardOwnershipWarning(val cardId: String, val cardName: String, val required: Int, val owned: Int)
 
 // Give the editor one list of checks for the current draft.
 internal data class DeckValidation(
@@ -136,7 +136,7 @@ internal fun missingCopies(
         val have = owned[id] ?: 0
         val card = byId[id] ?: return@mapNotNull null
         if (need <= have) null else CardOwnershipWarning(
-            listOf(card.name, card.subtitle).filter(String::isNotBlank).joinToString(" — "), need, have,
+            id, listOf(card.name, card.subtitle).filter(String::isNotBlank).joinToString(" — "), need, have,
         )
     }
 }

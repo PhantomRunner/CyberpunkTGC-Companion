@@ -1,0 +1,12 @@
+<resources>
+    <string name="shopping_title">Shopping list</string>
+    <string name="shopping_open">Shopping list · %1$d</string>
+    <string name="shopping_total">Copies to buy · %1$d</string>
+    <string name="shopping_row">Want %1$d · owned %2$d</string>
+    <string name="shopping_empty">Nothing to buy. Open a deck or use Check together, then add the missing cards here.</string>
+    <string name="shopping_add">Add missing to shopping list</string>
+    <string name="shopping_added">In your shopping list</string>
+    <string name="shopping_clear">Clear list</string>
+    <string name="shopping_clear_title">Clear the shopping list?</string>
+    <string name="shopping_clear_note">Your decks and collection stay unchanged.</string>
+</resources>

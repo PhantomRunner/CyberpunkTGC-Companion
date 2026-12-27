@@ -19,6 +19,13 @@ internal interface DeckRepository {
     suspend fun createDeck(deck: Deck)
     suspend fun saveDeck(deck: Deck): Boolean
     suspend fun deleteDeck(deckId: String)
+
+    // Card IDs with the number of copies the player wants to own.
+    val shopping: Flow<Map<String, Int>>
+    suspend fun raiseWanted(wanted: Map<String, Int>)
+    suspend fun changeWanted(cardId: String, delta: Int)
+    suspend fun removeWanted(cardId: String)
+    suspend fun clearWanted()
 }
 
 // Read saved decks from Room and get the editor's cards from the collection.
@@ -26,7 +33,8 @@ internal class RoomDeckRepository(
     context: Context,
     database: CollectionDatabase = CollectionDatabase.get(context),
 ) : DeckRepository {
-    private val collection = CollectionRepository(context, database.collectionDao())
+    private val cards = database.collectionDao()
+    private val collection = CollectionRepository(context, cards)
     private val dao = database.deckDao()
 
     override val decks = dao.observeDecks().map { decks -> decks.map { it.toDeck() } }
@@ -47,6 +55,16 @@ internal class RoomDeckRepository(
     override suspend fun deleteDeck(deckId: String) {
         dao.deleteDeck(deckId)
     }
+
+    override val shopping = cards.observeShopping().map { rows -> rows.associate { it.cardId to it.wanted } }
+
+    override suspend fun raiseWanted(wanted: Map<String, Int>) = cards.raiseWanted(wanted)
+
+    override suspend fun changeWanted(cardId: String, delta: Int) = cards.changeWanted(cardId, delta)
+
+    override suspend fun removeWanted(cardId: String) = cards.removeWanted(cardId)
+
+    override suspend fun clearWanted() = cards.clearWanted()
 }
 
 internal fun deckCatalog(printings: List<com.example.cyberpunktcg.data.local.collection.CollectionPrinting>): DeckCatalog {

@@ -21,6 +21,9 @@ import com.example.cyberpunktcg.domain.validateDeck
 import com.example.cyberpunktcg.domain.fits
 import com.example.cyberpunktcg.domain.calculateRamLimits
 import com.example.cyberpunktcg.domain.missingCopies
+import com.example.cyberpunktcg.domain.CardOwnershipWarning
+import com.example.cyberpunktcg.domain.ShoppingRow
+import com.example.cyberpunktcg.domain.shoppingRows
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -46,6 +49,30 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         private set
 
     fun toggleOwned() { onlyOwned = !onlyOwned }
+
+    private var wanted: Map<String, Int> by mutableStateOf(emptyMap())
+    val shoppingRows: List<ShoppingRow> get() = shoppingRows(wanted, cards, ownedQuantities)
+
+    fun isListed(missing: List<CardOwnershipWarning>): Boolean =
+        missing.all { (wanted[it.cardId] ?: 0) >= it.required }
+
+    fun addToShopping(missing: List<CardOwnershipWarning>) =
+        changeShopping { repository.raiseWanted(missing.associate { it.cardId to it.required }) }
+
+    fun changeWanted(cardId: String, delta: Int) = changeShopping { repository.changeWanted(cardId, delta) }
+
+    fun removeWanted(cardId: String) = changeShopping { repository.removeWanted(cardId) }
+
+    fun clearWanted() = changeShopping { repository.clearWanted() }
+
+    private fun changeShopping(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            write {
+                change()
+                true
+            }
+        }
+    }
 
     fun missingFor(selection: List<Deck>) = missingCopies(selection, cards, ownedQuantities)
 
@@ -96,11 +123,12 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
             try {
                 repository.loadCatalog()
                 // Update the screen when either the deck list or the owned cards change.
-                combine(repository.decks, repository.catalog) { saved, catalog -> saved to catalog }
-                    .collect { (saved, catalog) ->
+                combine(repository.decks, repository.catalog, repository.shopping, ::Triple)
+                    .collect { (saved, catalog, shopping) ->
                         decks = saved
                         cards = catalog.cards
                         ownedQuantities = catalog.ownedQuantities
+                        wanted = shopping
                         // Remove drafts and preview orders for decks no longer in Room.
                         workingCopies = workingCopies.filterKeys { id -> saved.any { it.id == id } }
                         previewOrders = previewOrders.filterKeys { id -> saved.any { it.id == id } }

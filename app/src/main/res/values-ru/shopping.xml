@@ -1,0 +1,12 @@
+<resources>
+    <string name="shopping_title">Список покупок</string>
+    <string name="shopping_open">Список покупок · %1$d</string>
+    <string name="shopping_total">Осталось купить копий · %1$d</string>
+    <string name="shopping_row">Нужно %1$d · в наличии %2$d</string>
+    <string name="shopping_empty">Покупать нечего. Откройте колоду или «Проверить вместе» и добавьте сюда недостающие карты.</string>
+    <string name="shopping_add">Недостающие — в список покупок</string>
+    <string name="shopping_added">Уже в списке покупок</string>
+    <string name="shopping_clear">Очистить список</string>
+    <string name="shopping_clear_title">Очистить список покупок?</string>
+    <string name="shopping_clear_note">Колоды и коллекция останутся без изменений.</string>
+</resources>

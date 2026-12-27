@@ -61,6 +61,7 @@ internal fun MyDecksScreen(
     onRandomDeck: () -> Unit,
 ) {
     var tool by rememberSaveable { mutableStateOf("") }
+    if (tool == "shopping") ShoppingList(model) { tool = "" }
     if (tool == "compare") DeckComparison(model) { tool = "" }
     if (tool == "paste") PasteDeck(model, { tool = "" }) { id ->
         tool = ""
@@ -90,7 +91,7 @@ internal fun MyDecksScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "deck_tools") {
-                DeckTools(decks.isNotEmpty()) { tool = it }
+                DeckTools(decks.isNotEmpty(), model.shoppingRows.sumOf { it.toBuy }) { tool = it }
             }
             if (decks.isEmpty()) {
                 item(key = "empty_decks") { EmptyDeckList(onCreateDeck = startNewDeck) }

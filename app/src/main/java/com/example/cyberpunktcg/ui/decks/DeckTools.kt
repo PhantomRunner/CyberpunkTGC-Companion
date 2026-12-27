@@ -16,7 +16,7 @@ import com.example.cyberpunktcg.R
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun DeckTools(hasDecks: Boolean, open: (String) -> Unit) {
+internal fun DeckTools(hasDecks: Boolean, toBuy: Int, open: (String) -> Unit) = Column {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { open("paste") }, modifier = Modifier.weight(1f)) {
             Text(stringResource(R.string.paste_deck))
@@ -25,6 +25,14 @@ internal fun DeckTools(hasDecks: Boolean, open: (String) -> Unit) {
             OutlinedButton(onClick = { open("compare") }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.compare_decks))
             }
+        }
+    }
+    if (hasDecks || toBuy > 0) {
+        OutlinedButton(onClick = { open("shopping") }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                if (toBuy > 0) stringResource(R.string.shopping_open, toBuy)
+                else stringResource(R.string.shopping_title),
+            )
         }
     }
 }
@@ -69,6 +77,7 @@ internal fun DeckComparison(model: DecksViewModel, close: () -> Unit) {
                     missing.forEach {
                         Text(stringResource(R.string.shortage_line, it.cardName, it.required, it.owned, it.required - it.owned))
                     }
+                    if (missing.isNotEmpty()) AddToShopping(model.isListed(missing)) { model.addToShopping(missing) }
                 }
             }
         },

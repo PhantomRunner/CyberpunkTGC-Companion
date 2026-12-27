@@ -26,9 +26,11 @@ import java.security.MessageDigest
         CardEntity::class, CardSetEntity::class, CardPrintingEntity::class, OwnedPrintingEntity::class,
         DeckEntity::class, DeckLegendEntity::class, DeckItemEntity::class, CatalogImportEntity::class,
         SideboardEntity::class, UnassignedEntity::class, ScanSessionEntity::class,
+        ShoppingEntity::class,
     ],
-    version = 5,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
+    version = 6,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6)],
     exportSchema = true,
 )
 @TypeConverters(CollectionConverters::class)
@@ -209,6 +211,38 @@ internal abstract class CollectionDao {
         putUnassigned(UnassignedEntity(cardId, total.toInt()))
         return true
     }
+
+    @Query("SELECT * FROM shopping_list ORDER BY cardId")
+    abstract fun observeShopping(): Flow<List<ShoppingEntity>>
+
+    @Query("SELECT * FROM shopping_list ORDER BY cardId")
+    abstract suspend fun shopping(): List<ShoppingEntity>
+
+    // Adding the same deck twice must not double the list.
+    @Transaction
+    open suspend fun raiseWanted(wanted: Map<String, Int>) {
+        wanted.forEach { (cardId, count) ->
+            if (count > (wantedCount(cardId) ?: 0)) putWanted(ShoppingEntity(cardId, count))
+        }
+    }
+
+    @Transaction
+    open suspend fun changeWanted(cardId: String, delta: Int) {
+        val count = (wantedCount(cardId) ?: 0) + delta
+        if (count > 0) putWanted(ShoppingEntity(cardId, count)) else removeWanted(cardId)
+    }
+
+    @Upsert
+    abstract suspend fun putWanted(row: ShoppingEntity)
+
+    @Query("DELETE FROM shopping_list WHERE cardId = :cardId")
+    abstract suspend fun removeWanted(cardId: String)
+
+    @Query("DELETE FROM shopping_list")
+    abstract suspend fun clearWanted()
+
+    @Query("SELECT wanted FROM shopping_list WHERE cardId = :cardId")
+    protected abstract suspend fun wantedCount(cardId: String): Int?
 
     @Query("DELETE FROM owned_printings")
     abstract suspend fun clearOwned()

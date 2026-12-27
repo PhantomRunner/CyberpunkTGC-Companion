@@ -113,12 +113,13 @@ internal fun CardResultRow(
     color: CardColor,
     title: String,
     supporting: String? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick)
+            Modifier.weight(1f)
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,

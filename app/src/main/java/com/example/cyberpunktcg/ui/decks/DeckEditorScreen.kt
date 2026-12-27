@@ -80,6 +80,8 @@ internal fun DeckEditorScreen(
     onRestoreLegend: (id: String, index: Int) -> Unit,
     onSaveDraft: () -> Unit,
     onBackToDecks: () -> Unit,
+    missingListed: Boolean,
+    onAddMissing: () -> Unit,
 ) {
     // Check for unsaved edits from both the Android Back button and the top bar.
     BackHandler(onBack = onBack)
@@ -163,6 +165,7 @@ internal fun DeckEditorScreen(
                                 if (validation.missingCount > 0) {
                                     Text(stringResource(R.string.missing_total, validation.missingCount),
                                         style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                                    AddToShopping(missingListed, onAddMissing)
                                 }
                                 if (validation.incompatibleIds.isNotEmpty()) {
                                     Text(stringResource(R.string.section_conflicts, mainBad, sideBad),

@@ -57,4 +57,22 @@ internal class MemoryDeckRepository(cards: List<Card>) : DeckRepository {
     override suspend fun deleteDeck(deckId: String) {
         decks.value = decks.value.filterNot { it.id == deckId }
     }
+
+    override val shopping = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    override suspend fun raiseWanted(wanted: Map<String, Int>) {
+        shopping.value += wanted.mapValues { (id, count) -> maxOf(count, shopping.value[id] ?: 0) }
+    }
+
+    override suspend fun changeWanted(cardId: String, delta: Int) {
+        shopping.value += cardId to (shopping.value[cardId] ?: 0) + delta
+    }
+
+    override suspend fun removeWanted(cardId: String) {
+        shopping.value -= cardId
+    }
+
+    override suspend fun clearWanted() {
+        shopping.value = emptyMap()
+    }
 }

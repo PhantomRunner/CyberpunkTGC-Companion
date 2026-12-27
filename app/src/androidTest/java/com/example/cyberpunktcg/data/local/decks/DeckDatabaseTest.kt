@@ -157,6 +157,29 @@ class DeckDatabaseTest {
     }
 
     @Test
+    fun shoppingListIsStoredAndTravelsWithTheBackup() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.raiseWanted(mapOf("main" to 3, "legend" to 1))
+        dao.raiseWanted(mapOf("main" to 2))
+        dao.changeWanted("main", 1)
+        dao.changeWanted("legend", -1)
+        val saved = listOf(ShoppingEntity("main", 4))
+        assertEquals(saved, dao.shopping())
+        // A catalog update must not drop the list.
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        val bytes = db.exportBackup()
+        dao.clearWanted()
+        db.restoreBackup(db.readBackup(bytes))
+        assertEquals(saved, dao.shopping())
+        // Backups from earlier versions have no list. Restoring one replaces everything.
+        val old = JSONObject(bytes.decodeToString()).apply { remove("shopping") }
+        db.restoreBackup(db.readBackup(old.toString().encodeToByteArray()))
+        assertTrue(dao.shopping().isEmpty())
+    }
+
+    @Test
     fun backupRestoresExactEditionsAndRollsBackOnFailure() = runBlocking {
         val db = open()
         val dao = db.collectionDao()
@@ -267,6 +290,21 @@ class DeckDatabaseTest {
         )
     }
 
+    @Test
+    fun upgradingVersionFiveAddsAnEmptyShoppingList() = runBlocking {
+        createLegacyCollection(5) {
+            execSQL("INSERT INTO decks VALUES ('saved', 'Version five deck', 1)")
+            execSQL("INSERT INTO unassigned VALUES ('main', 1)")
+        }
+        val db = open()
+        val dao = db.collectionDao()
+        assertTrue(dao.shopping().isEmpty())
+        dao.raiseWanted(mapOf("main" to 4))
+        assertEquals(4, dao.shopping().single().wanted)
+        assertEquals(3, deckCatalog(dao.allPrintings()).ownedQuantities["main"])
+        assertEquals("Version five deck", db.deckDao().allDecks().single().deck.name)
+    }
+
     private fun createLegacyCollection(schemaVersion: Int, addRows: SQLiteDatabase.() -> Unit = {}) {
         val schema = instrumentation.context.assets.open("${CollectionDatabase::class.java.name}/$schemaVersion.json")
             .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
@@ -284,7 +322,8 @@ class DeckDatabaseTest {
             }
             val setup = schema.getJSONArray("setupQueries")
             repeat(setup.length()) { database.execSQL(setup.getString(it)) }
-            database.execSQL("INSERT INTO cards VALUES ('main', 'Test Signal', '', 'GEAR', 'BLUE', NULL, 0, 1, '[]', NULL, NULL)")
+            database.execSQL("INSERT INTO cards (id, name, subtitle, type, color, cost, power, ram, unitTypes, eddies, powerLabel) " +
+                "VALUES ('main', 'Test Signal', '', 'GEAR', 'BLUE', NULL, 0, 1, '[]', NULL, NULL)")
             database.execSQL("INSERT INTO card_sets VALUES ('test', 'Test Set', 'en')")
             database.execSQL("INSERT INTO card_printings VALUES ('paper', 'main', 'test', '001', NULL, NULL, NULL)")
             database.execSQL("INSERT INTO owned_printings VALUES ('paper', 2)")
