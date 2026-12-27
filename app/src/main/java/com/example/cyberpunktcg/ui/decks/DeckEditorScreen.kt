@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +51,7 @@ import com.example.cyberpunktcg.ui.components.LocalUndo
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.domain.DeckValidation
+import com.example.cyberpunktcg.domain.calculateDeckStatistics
 
 // Show the current draft. Send name and card changes to the ViewModel.
 @Composable
@@ -94,6 +96,7 @@ internal fun DeckEditorScreen(
     // Keep these choices after rotation. Start again for a different deck.
     var showLegendPicker by rememberSaveable(deck.id) { mutableStateOf(false) }
     var showChecks by rememberSaveable(deck.id) { mutableStateOf(false) }
+    var showStatistics by rememberSaveable(deck.id) { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
     // Use the stored IDs to find the card details for each tile.
     var side by rememberSaveable(deck.id) { mutableStateOf(false) }
@@ -196,6 +199,19 @@ internal fun DeckEditorScreen(
                         item(key = "checks_details", span = { GridItemSpan(maxLineSpan) }) {
                             DeckValidationSummary(validation)
                         }
+                    }
+                }
+                item(key = "statistics_toggle", span = { GridItemSpan(maxLineSpan) }) {
+                    // Keep the button as wide as its label.
+                    Box {
+                        TextButton(onClick = { showStatistics = !showStatistics }) {
+                            Text(stringResource(if (showStatistics) R.string.statistics_hide else R.string.statistics_show))
+                        }
+                    }
+                }
+                if (showStatistics) {
+                    item(key = "statistics", span = { GridItemSpan(maxLineSpan) }) {
+                        DeckStatisticsPanel(remember(deck.items, mainCards) { calculateDeckStatistics(deck.items, mainCards) })
                     }
                 }
                 item(key = "legends_heading", span = { GridItemSpan(maxLineSpan) }) {

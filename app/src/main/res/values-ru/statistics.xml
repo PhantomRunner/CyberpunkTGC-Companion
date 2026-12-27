@@ -1,0 +1,12 @@
+<resources>
+    <string name="statistics_show">Показать статистику</string>
+    <string name="statistics_hide">Скрыть статистику</string>
+    <string name="statistics_curve">Кривая стоимости</string>
+    <string name="statistics_curve_column">Стоимость %1$s: копий %2$d</string>
+    <string name="statistics_average">Средняя стоимость · %1$.1f</string>
+    <string name="statistics_unknown_cost">Копий с неизвестной стоимостью · %1$d</string>
+    <string name="statistics_colors">Цвета</string>
+    <string name="statistics_types">Типы карт</string>
+    <string name="statistics_scope">Только основа, без Легенд и сайдборда.</string>
+    <string name="statistics_empty">Добавьте карты в основу, чтобы увидеть статистику.</string>
+</resources>

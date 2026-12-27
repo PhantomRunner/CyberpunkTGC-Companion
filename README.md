@@ -33,7 +33,7 @@ Companion answers these questions. Scan your cards with the camera, build a deck
 </tr>
 </table>
 
-**Also inside:** follow your progress in every set, keep a shopping list, share a deck as text, save a backup file, choose a light or dark theme, and undo a card you removed by mistake.
+**Also inside:** follow your progress in every set, keep a shopping list, see the cost curve of a deck, share a deck as text, save a backup file, choose a light or dark theme, and undo a card you removed by mistake.
 
 ## How do I start?
 
@@ -82,6 +82,7 @@ Once a day on Wi-Fi the app looks up the latest release in this repository, down
 - Leave the sideboard empty or put seven cards in it. A draft can have one to six. Use **Move 1 to sideboard** for a single copy. When the sideboard is full, select another card to exchange. Clearing conflicts can apply to one section or both.
 - After the third Legend, choices are filtered by color and per-color RAM. Each Main card checks its own cost against that color’s limit. If RAM is unknown, check the physical card. Replacing a Legend flags conflicts. **Remove all incompatible cards** removes those copies from this draft only.
 - **Save draft** keeps incomplete decks. Review event rules separately. Card-specific exceptions and tournament restrictions can affect legality. Sealed is planned for later.
+- **Show deck statistics** in the editor draws the cost curve, average cost, colors and card types of the Main deck. It follows your edits right away. Legends and the sideboard are left out.
 - **Add missing to shopping list** in the editor or in **Check together** saves the copies you lack. **My Decks** → **Shopping list** shows what is left to buy, lets you change the numbers and shares the list as text. Cards leave the list by themselves once you add them to your collection. Adding the same deck twice does not double it.
 - **Share** sends a text list. In **Paste deck**, paste the list, review matches and shortages and save a separate deck. Resolve unfamiliar lines before saving. Lists use a `#` title, section headings and full names. Counts in headings are recomputed. The older ID format still imports. Text import never changes the collection.
 

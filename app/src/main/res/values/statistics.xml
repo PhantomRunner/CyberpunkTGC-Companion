@@ -1,0 +1,12 @@
+<resources>
+    <string name="statistics_show">Show deck statistics</string>
+    <string name="statistics_hide">Hide deck statistics</string>
+    <string name="statistics_curve">Cost curve</string>
+    <string name="statistics_curve_column">Cost %1$s: copies %2$d</string>
+    <string name="statistics_average">Average cost · %1$.1f</string>
+    <string name="statistics_unknown_cost">Copies with unknown cost · %1$d</string>
+    <string name="statistics_colors">Colors</string>
+    <string name="statistics_types">Card types</string>
+    <string name="statistics_scope">Main deck only, without Legends and the sideboard.</string>
+    <string name="statistics_empty">Add Main cards to see statistics.</string>
+</resources>
