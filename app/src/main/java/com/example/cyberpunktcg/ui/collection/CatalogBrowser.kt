@@ -38,13 +38,14 @@ import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.ui.browser.CardBrowser
 import com.example.cyberpunktcg.ui.browser.CardBrowserViewModel
 
-// Show one tile per card. Collection and Scanner share the same edition picker.
+// Show one tile per edition. Collection opens its details. Scanner asks the user to select it.
 @Composable
 internal fun CatalogBrowser(
     state: CollectionUiState,
     browser: CardBrowserViewModel,
     onRetry: () -> Unit,
-    editionContent: @Composable (printing: CollectionPrinting, dismiss: () -> Unit) -> Unit,
+    onOpenPrinting: ((String) -> Unit)? = null,
+    editionContent: @Composable (printing: CollectionPrinting, dismiss: () -> Unit) -> Unit = { _, _ -> },
 ) {
     if (state.readFailed) {
         CollectionReadError(onRetry)
@@ -101,11 +102,15 @@ internal fun CatalogBrowser(
                 PrintingLabel(edition)
                 Text(stringResource(R.string.collection_owned_count, edition.quantity))
             },
-            actionLabel = stringResource(R.string.collection_choose_edition),
+            actionLabel = stringResource(
+                if (onOpenPrinting != null) R.string.card_details else R.string.collection_choose_edition,
+            ),
+            place = if (onOpenPrinting != null) "all/${edition.printing.id}" else null,
             onClick = {
                 keyboard?.hide()
                 focusManager.clearFocus()
-                selectedPrintingId = edition.printing.id
+                if (onOpenPrinting != null) onOpenPrinting(edition.printing.id)
+                else selectedPrintingId = edition.printing.id
             },
         )
     }

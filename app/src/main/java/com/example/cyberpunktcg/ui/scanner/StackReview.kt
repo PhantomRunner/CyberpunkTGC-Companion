@@ -14,6 +14,10 @@ import coil.request.ImageRequest
 import coil.request.CachePolicy
 import androidx.compose.ui.platform.LocalContext
 import com.example.cyberpunktcg.R
+import com.example.cyberpunktcg.ui.collection.fullTitle
+import com.example.cyberpunktcg.ui.components.CardResultRow
+import com.example.cyberpunktcg.ui.components.LocalUndo
+import com.example.cyberpunktcg.ui.components.SearchDialog
 import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.domain.*
 import com.example.cyberpunktcg.data.model.Deck
@@ -42,6 +46,15 @@ internal fun StackReview(
     val enabled = model.pending == 0 && !model.busy && !decks.isSaving
     val waiting = stack.lines.count { it.cardId == null }
     val count = stack.lines.filter { it.cardId != null }.sumOf { it.quantity }
+    val undo = LocalUndo.current
+    val unknown = stringResource(R.string.stack_check)
+    fun delete(line: ScanLine) {
+        val index = stack.lines.indexOfFirst { it.key == line.key }
+        model.remove(line)
+        undo?.removed(line.key, decks.findCard(line.cardId)?.scanTitle() ?: unknown) {
+            model.restore(stack.token, line, index)
+        }
+    }
     val rows = remember(stack.lines) { stack.lines.sortedBy { it.cardId != null } }
     val accepted = plan?.added ?: 0
     val stock = plan?.stocked ?: 0
@@ -127,7 +140,7 @@ internal fun StackReview(
                                 TextButton({ editKey = row.key; showManual(true) }, enabled = enabled) {
                                     Text(stringResource(R.string.change_card))
                                 }
-                                TextButton({ model.replace(row.key, null) }, enabled = enabled) { Text(stringResource(R.string.delete_deck)) }
+                                TextButton({ delete(row) }, enabled = enabled) { Text(stringResource(R.string.delete_deck)) }
                             }
                         } else {
                             Text(stringResource(R.string.stack_check), style = MaterialTheme.typography.titleMedium)
@@ -141,7 +154,7 @@ internal fun StackReview(
                                 TextButton({ editKey = row.key; showManual(true) }, enabled = enabled) {
                                     Text(stringResource(R.string.scanner_find_manually))
                                 }
-                                TextButton({ model.replace(row.key, null) }, enabled = enabled) { Text(stringResource(R.string.delete_deck)) }
+                                TextButton({ delete(row) }, enabled = enabled) { Text(stringResource(R.string.delete_deck)) }
                             }
                         }
                     }
@@ -201,26 +214,19 @@ private fun ManualStackCard(
         }.sortedBy { it.card.name }
         if (groupCards || !q.isCardNumber()) matches.distinctBy { it.card.id } else matches
     }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(stringResource(R.string.scanner_find_manually)) },
-        text = {
-            Column {
-                OutlinedTextField(query, { query = it }, singleLine = true, label = { Text(stringResource(R.string.search_by_name)) })
-                if (visible.isEmpty()) Text(stringResource(R.string.scanner_matches_empty))
-                LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                    items(visible, key = { it.printing.id }) { row ->
-                        val exact = !groupCards && query.trim().isCardNumber()
-                        TextButton({ select(row.card.id, if (exact) row.printing.id else null) }) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(listOf(row.card.name, row.card.subtitle).filter(String::isNotBlank).joinToString(": "))
-                                if (exact) Text(row.shortLabel(), style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
-    )
+    SearchDialog(stringResource(R.string.scanner_find_manually), query, { query = it }, close, startTyping = true) {
+        if (visible.isEmpty()) item {
+            Text(stringResource(R.string.scanner_matches_empty), Modifier.padding(20.dp))
+        }
+        items(visible, key = { it.printing.id }) { row ->
+            val exact = !groupCards && query.trim().isCardNumber()
+            CardResultRow(
+                imagePath = row.printing.imagePath,
+                color = row.card.color,
+                title = row.card.fullTitle(),
+                supporting = if (exact) row.shortLabel() else null,
+                onClick = { select(row.card.id, if (exact) row.printing.id else null) },
+            )
+        }
+    }
 }

@@ -21,7 +21,7 @@ import com.example.cyberpunktcg.ui.collection.CollectionViewModel
 
 // The collection list and its detail screen read the same data from Room.
 internal fun NavGraphBuilder.collectionDestinations(navController: NavController) {
-    composable(AppDestination.Collection.route) { entry ->
+    cardScreen(AppDestination.Collection.route) { entry ->
         val collection: CollectionViewModel = viewModel()
         val browser: CardBrowserViewModel = viewModel()
         // Watch Room while the screen is active. The grid updates when the data changes.
@@ -36,6 +36,7 @@ internal fun NavGraphBuilder.collectionDestinations(navController: NavController
             onOpenPrinting = { id -> navController.navigate(cardDetailsRoute(id)) { launchSingleTop = true } },
             onChangeQuantity = collection::changeQuantity,
             onAssign = collection::assign,
+            onRestoreUnassigned = collection::restoreUnassigned,
             onRetry = collection::retry,
         )
     }
@@ -47,7 +48,7 @@ internal fun NavGraphBuilder.collectionDestinations(navController: NavController
             navController.popBackStack(AppDestination.Collection.route, inclusive = false)
         }
     }
-    composable(
+    cardScreen(
         route = AppDestination.CardDetails.route,
         arguments = listOf(navArgument("printingId") { type = NavType.StringType }),
     ) { entry ->
@@ -58,7 +59,11 @@ internal fun NavGraphBuilder.collectionDestinations(navController: NavController
         when {
             state.readFailed -> CollectionReadError(collection::retry)
             printings == null -> CollectionLoading()
-            else -> CollectionCardDetailsScreen(printings.firstOrNull { it.printing.id == printingId })
+            else -> CollectionCardDetailsScreen(
+                printing = printings.firstOrNull { it.printing.id == printingId },
+                saveFailed = state.saveFailed,
+                onChangeQuantity = collection::changeQuantity,
+            )
         }
     }
 }

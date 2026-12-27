@@ -191,6 +191,8 @@
     <string name="deck_card_color_warning">Для карты %1$s нужна легенда цвета «%2$s».</string>
     <string name="full_size">Оригинал</string>
     <string name="art_failed">Не удалось открыть изображение или ссылку. Проверьте подключение.</string>
+    <string name="art_zoom_in">Увеличить</string>
+    <string name="art_zoom_out">Уменьшить</string>
     <string name="catalog_update">Обновить каталог</string>
     <string name="catalog_updated">Каталог обновлён · карт %1$d</string>
     <string name="catalog_error">Обновление не удалось. Предыдущий каталог доступен.</string>
@@ -201,7 +203,6 @@
     <string name="ram_unchecked">RAM не проверена</string>
     <string name="missing_total">Не хватает копий · %1$d</string>
     <string name="remove_incompatible">Убрать все несовместимые</string>
-    <string name="remove_one">− 1 копия</string>
     <string name="paste_deck">Вставить список</string>
     <string name="compare_decks">Проверить вместе</string>
     <string name="compare_hint">Выберите колоды, которые хотите собрать одновременно. Карты не резервируются.</string>
@@ -219,7 +220,6 @@
     <string name="after_scan">Есть %1$d · после добавления %2$d</string>
     <string name="scanner_add_count">Добавить в коллекцию · %1$d</string>
     <string name="scanner_added_count">Добавлено в коллекцию · %1$s × %2$d</string>
-    <string name="backup_heading">Резервная копия</string>
     <string name="backup_explain">Сохраните коллекцию и все сохранённые колоды в одном файле JSON. Храните его в безопасном месте.</string>
     <string name="backup_save">Создать резервную копию</string>
     <string name="backup_open">Восстановить из файла</string>
@@ -237,4 +237,8 @@
     <string name="privacy_title">Конфиденциальность</string>
     <string name="privacy_camera">Сканер обрабатывает кадры на устройстве. ML Kit отправляет Google статистику использования и диагностики. В неё не входят снимки, распознанный текст и коллекция.</string>
     <string name="privacy_network">При обновлении каталога или открытии оригинала приложение подключается к Deckodex. Запрос изображения указывает на выбранную иллюстрацию. Передавайте списки колод и резервные копии только тем, кому доверяете.</string>
+    <string name="removed_card">Убрано: %1$s</string>
+    <string name="removed_cards">Убрано: %1$d × %2$s</string>
+    <string name="undo_remove">Вернуть</string>
+    <string name="pending_done">У всех копий указано издание</string>
 </resources>

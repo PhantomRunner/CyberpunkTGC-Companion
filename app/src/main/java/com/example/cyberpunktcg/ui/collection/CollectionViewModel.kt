@@ -127,6 +127,8 @@ internal class CollectionViewModel(application: Application) : AndroidViewModel(
         repository.assign(cardId, printingId, quantity)
     }
 
+    fun restoreUnassigned(cardId: String, quantity: Int) = write { repository.restoreUnassigned(cardId, quantity) }
+
     private fun write(operation: suspend () -> Boolean) {
         viewModelScope.launch {
             quantityChanges.withLock {

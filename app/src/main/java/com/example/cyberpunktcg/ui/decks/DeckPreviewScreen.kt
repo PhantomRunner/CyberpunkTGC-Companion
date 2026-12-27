@@ -107,7 +107,7 @@ internal fun DeckPreviewScreen(
                 }
             }
             items(selectedLegends, key = { "legend_${it.id}" }) { card ->
-                DeckPreviewCard(card, onOpenCard)
+                DeckPreviewCard(card, "preview-legend", onOpenCard)
             }
             item(key = "main_heading", span = { GridItemSpan(maxLineSpan) }) {
                 PreviewHeading(stringResource(R.string.deck_main_count, deck.mainCardCount))
@@ -141,7 +141,7 @@ internal fun DeckPreviewScreen(
                                     modifier = Modifier.weight(1f).fillMaxHeight(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    DeckPreviewCard(card, onOpenCard)
+                                    DeckPreviewCard(card, if (side) "preview-side" else "preview-main", onOpenCard)
                                     Spacer(Modifier.weight(1f))
                                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
                                         Text(
@@ -175,12 +175,13 @@ private fun PreviewNote(text: String) {
 }
 
 @Composable
-private fun DeckPreviewCard(card: Card, onOpenCard: (String) -> Unit) {
+private fun DeckPreviewCard(card: Card, section: String, onOpenCard: (String) -> Unit) {
     CardBrowserPreview(
         card = card,
         subtitle = card.subtitle,
         imagePath = card.imagePath,
         powerLabel = card.powerLabel,
+        place = "$section/${card.id}",
         onClick = { onOpenCard(card.id) },
     )
 }

@@ -17,6 +17,16 @@ internal fun Deck.adjust(cardId: String, side: Boolean, delta: Int): Deck {
     return if (side) copy(sideboard = next) else copy(items = next)
 }
 
+// Put removed copies back in their old row, so an undone removal leaves no change to save.
+internal fun Deck.restore(cardId: String, side: Boolean, count: Int, index: Int): Deck {
+    val rows = section(side)
+    val copies = if (side) count.coerceAtMost(7 - sideCount) else count
+    if (copies <= 0) return this
+    if (rows.any { it.cardId == cardId }) return adjust(cardId, side, copies)
+    val next = rows.toMutableList().apply { add(index.coerceIn(0, size), DeckItem(cardId, copies)) }
+    return if (side) copy(sideboard = next) else copy(items = next)
+}
+
 // Move existing copies, never allocate a fourth or evict a sideboard card.
 internal fun Deck.transfer(id: String, fromSide: Boolean, exchange: String? = null): Deck {
     if (section(fromSide).none { it.cardId == id }) return this

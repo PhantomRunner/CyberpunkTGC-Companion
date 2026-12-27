@@ -92,8 +92,6 @@ internal fun BackupSettings(model: BackupModel = viewModel()) {
         it?.let(model::export)
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::preview) }
-    HorizontalDivider()
-    Text(stringResource(R.string.backup_heading), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.backup_explain), style = MaterialTheme.typography.bodyMedium)
     FilledTonalButton(
         onClick = { export.launch("tcg-companion-${System.currentTimeMillis()}.json") },

@@ -46,6 +46,8 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.ui.components.CardArtworkFrame
+import com.example.cyberpunktcg.ui.components.cardAnchor
+import com.example.cyberpunktcg.ui.components.rememberCardOpener
 import com.example.cyberpunktcg.ui.components.LegendArtworkPreview
 import com.example.cyberpunktcg.ui.components.cardStat
 import com.example.cyberpunktcg.ui.theme.LegacyNavigationBarScrim
@@ -63,6 +65,8 @@ internal fun DeckEditorLegends(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         selectedLegends.forEach { legend ->
             key(legend.id) {
+                val place = "legend/${legend.id}"
+                val (focus, open) = rememberCardOpener(place) { onOpenCard(legend.id) }
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = MaterialTheme.shapes.medium,
@@ -72,12 +76,13 @@ internal fun DeckEditorLegends(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable(role = Role.Button, onClick = { onOpenCard(legend.id) })
+                                .then(focus)
+                                .clickable(role = Role.Button, onClick = open)
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CardArtworkFrame(legend.imagePath, legend.color, Modifier.width(40.dp))
+                            CardArtworkFrame(legend.imagePath, legend.color, Modifier.cardAnchor(place).width(40.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(legend.name, style = MaterialTheme.typography.titleSmall)
                                 Text(

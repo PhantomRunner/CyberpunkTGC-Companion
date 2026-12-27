@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,8 +65,12 @@ private val navigationTabs = listOf(
 
 // Use the screen title and keep it clear of the status bar and camera cutout.
 @Composable
+internal fun AppTopBar(@StringRes titleResId: Int, showBackButton: Boolean, onBackClick: () -> Unit) =
+    AppTopBar(stringResource(titleResId), showBackButton, onBackClick)
+
+@Composable
 internal fun AppTopBar(
-    @StringRes titleResId: Int,
+    title: String,
     showBackButton: Boolean,
     onBackClick: () -> Unit,
 ) {
@@ -89,7 +94,7 @@ internal fun AppTopBar(
                 }
             }
             Text(
-                text = stringResource(titleResId),
+                text = title,
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
@@ -103,6 +108,7 @@ internal fun AppTopBar(
 @Composable
 internal fun AppBottomBar(
     selectedTab: AppDestination,
+    updateReady: Boolean,
     onTabSelected: (AppDestination) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -128,6 +134,7 @@ internal fun AppBottomBar(
                             selected = selectedTab == tab.destination,
                             compactLabel = compactLabels,
                             narrow = narrow,
+                            badge = updateReady && tab.destination == AppDestination.Settings,
                             onClick = { onTabSelected(tab.destination) },
                             modifier = Modifier.weight(1f),
                         )
@@ -144,12 +151,14 @@ private fun BottomBarItem(
     selected: Boolean,
     compactLabel: Boolean,
     narrow: Boolean,
+    badge: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val scanner = tab.destination == AppDestination.Scanner
     val label = stringResource(tab.destination.titleResId)
+    val description = if (badge) stringResource(R.string.update_badge, label) else label
     // Scanner opens a full-screen flow and returns to the current tab.
     val interaction = if (scanner) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -184,6 +193,7 @@ private fun BottomBarItem(
                 modifier = Modifier.size(21.dp),
                 tint = iconTint,
             )
+            if (badge) Badge(Modifier.align(Alignment.TopEnd))
         }
         Text(
             text = when {
@@ -191,7 +201,7 @@ private fun BottomBarItem(
                 compactLabel -> stringResource(tab.shortLabelResId)
                 else -> label
             },
-            modifier = Modifier.clearAndSetSemantics { contentDescription = label },
+            modifier = Modifier.clearAndSetSemantics { contentDescription = description },
             style = if (compactLabel) {
                 MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp)
             } else {

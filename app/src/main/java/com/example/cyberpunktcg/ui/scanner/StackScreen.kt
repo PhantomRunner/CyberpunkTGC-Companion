@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cyberpunktcg.R
+import com.example.cyberpunktcg.ui.components.LocalUndo
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.domain.*
 import com.example.cyberpunktcg.ui.decks.DecksViewModel
@@ -51,6 +52,8 @@ internal fun StackScreen(
         }
     }
     BackHandler(onBack = back)
+    val undo = LocalUndo.current
+    LaunchedEffect(model.live) { undo?.dismiss() }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back, enabled = !busy || model.live) {

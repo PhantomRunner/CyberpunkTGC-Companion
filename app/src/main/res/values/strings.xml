@@ -191,6 +191,8 @@
     <string name="deck_card_color_warning">%1$s needs a %2$s Legend.</string>
     <string name="full_size">Full image</string>
     <string name="art_failed">Could not open this image or link. Check your connection.</string>
+    <string name="art_zoom_in">Zoom in</string>
+    <string name="art_zoom_out">Zoom out</string>
     <string name="catalog_update">Update catalog</string>
     <string name="catalog_updated">Catalog ready · cards %1$d</string>
     <string name="catalog_error">Update failed. Your previous catalog is still available.</string>
@@ -201,7 +203,6 @@
     <string name="ram_unchecked">RAM unverified</string>
     <string name="missing_total">Missing copies · %1$d</string>
     <string name="remove_incompatible">Remove all incompatible cards</string>
-    <string name="remove_one">− 1 copy</string>
     <string name="paste_deck">Paste deck</string>
     <string name="compare_decks">Check together</string>
     <string name="compare_hint">Select the decks you want to assemble at the same time. This does not reserve any cards.</string>
@@ -219,7 +220,6 @@
     <string name="after_scan">Owned %1$d · after adding %2$d</string>
     <string name="scanner_add_count">Add to collection · %1$d</string>
     <string name="scanner_added_count">Added %1$s × %2$d</string>
-    <string name="backup_heading">Backup and restore</string>
     <string name="backup_explain">Save your collection and saved decks in one JSON file. Keep the file private.</string>
     <string name="backup_save">Save backup</string>
     <string name="backup_open">Restore from file</string>
@@ -237,4 +237,8 @@
     <string name="privacy_title">Privacy</string>
     <string name="privacy_camera">The scanner reads frames on this device. ML Kit sends usage and diagnostic metrics to Google. Your photos, recognized text and collection are not part of those metrics.</string>
     <string name="privacy_network">Updating the catalog or opening a full image connects to Deckodex. A request for an image identifies the selected artwork. Only share deck lists or backup files with people you trust.</string>
+    <string name="removed_card">Removed: %1$s</string>
+    <string name="removed_cards">Removed: %1$d × %2$s</string>
+    <string name="undo_remove">Undo</string>
+    <string name="pending_done">Every copy has an edition</string>
 </resources>

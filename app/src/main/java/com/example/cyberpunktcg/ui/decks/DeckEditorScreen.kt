@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
+import com.example.cyberpunktcg.ui.components.LocalUndo
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.domain.DeckValidation
@@ -60,6 +61,9 @@ internal fun DeckEditorScreen(
     onlyOwned: Boolean,
     onToggleOwned: () -> Unit,
     onRemoveCard: (String, Boolean) -> Unit,
+    onRestoreCard: (id: String, side: Boolean, count: Int, index: Int) -> Unit,
+    canAddCard: (String, Boolean) -> Boolean,
+    onAddCard: (String, Boolean) -> Unit,
     onTransfer: (String, Boolean, String?) -> Unit,
     onRemoveIncompatible: (Boolean?) -> Unit,
     ownedQuantity: (String) -> Int,
@@ -73,6 +77,7 @@ internal fun DeckEditorScreen(
     canAddLegend: (String) -> Boolean,
     onAddLegend: (String) -> Unit,
     onRemoveLegend: (String) -> Unit,
+    onRestoreLegend: (id: String, index: Int) -> Unit,
     onSaveDraft: () -> Unit,
     onBackToDecks: () -> Unit,
 ) {
@@ -83,6 +88,7 @@ internal fun DeckEditorScreen(
         return
     }
     val focusManager = LocalFocusManager.current
+    val undo = LocalUndo.current
     // Keep these choices after rotation. Start again for a different deck.
     var showLegendPicker by rememberSaveable(deck.id) { mutableStateOf(false) }
     var showChecks by rememberSaveable(deck.id) { mutableStateOf(false) }
@@ -207,7 +213,13 @@ internal fun DeckEditorScreen(
                             focusManager.clearFocus()
                             showLegendPicker = true
                         },
-                        onRemoveLegend = onRemoveLegend,
+                        onRemoveLegend = { id ->
+                            val index = deck.legendIds.indexOf(id)
+                            onRemoveLegend(id)
+                            undo?.removed("legend/$id", legends.firstOrNull { it.id == id }?.name.orEmpty()) {
+                                onRestoreLegend(id, index)
+                            }
+                        },
                         onOpenCard = onOpenCard,
                     )
                 }
@@ -252,7 +264,16 @@ internal fun DeckEditorScreen(
                         quantity = quantity,
                         validation = validation,
                         onClick = { onOpenCard(card.id) },
-                        onRemove = { onRemoveCard(card.id, side) },
+                        onRemove = {
+                            val index = (if (side) deck.sideboard else deck.items).indexOfFirst { it.cardId == card.id }
+                            onRemoveCard(card.id, side)
+                            // The plus button undoes the rest. It cannot bring back a row or a blocked card.
+                            if (quantity == 1 || !canAddCard(card.id, side)) {
+                                undo?.removed("$side/${card.id}", card.name) { onRestoreCard(card.id, side, it, index) }
+                            }
+                        },
+                        canAdd = canAddCard(card.id, side),
+                        onAdd = { onAddCard(card.id, side) },
                         total = deck.allItems.filter { it.cardId == card.id }.sumOf { it.quantity },
                         side = side,
                         onMove = {

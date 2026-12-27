@@ -44,7 +44,8 @@ try {
     if ($LASTEXITCODE) { throw 'Gradle release build failed.' }
     $file = Join-Path $root 'app/build/outputs/apk/release/app-release.apk'
     $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  app-release.apk" | Set-Content -LiteralPath "$file.sha256" -Encoding ascii
+    # Set-Content would end the line with CRLF. Then sha256sum on Linux cannot find the file.
+    [IO.File]::WriteAllText("$file.sha256", "$hash  app-release.apk`n")
     Write-Output "SHA-256 $hash"
 } finally {
     $env:TCG_STORE_PASSWORD = $oldPassword

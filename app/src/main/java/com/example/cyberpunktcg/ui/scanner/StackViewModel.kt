@@ -15,6 +15,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -53,6 +54,9 @@ internal class StackViewModel(app: Application) : AndroidViewModel(app) {
     var restored by mutableStateOf(false)
         private set
 
+    // Keep the photo of the last deleted row until another change, so Undo can bring it back.
+    private var removed: ScanLine? = null
+
     init { load() }
 
     fun load() {
@@ -88,6 +92,7 @@ internal class StackViewModel(app: Application) : AndroidViewModel(app) {
 
     fun start(value: ScanStack, camera: Boolean) = operation {
         dao.startSession(value.record())
+        removed = null
         stack = value
         restored = false
         if (camera) resume()
@@ -110,9 +115,31 @@ internal class StackViewModel(app: Application) : AndroidViewModel(app) {
 
     fun edit(transform: (ScanStack) -> ScanStack) = operation {
         val current = checkNotNull(stack)
+        val hadPhotos = current.lines.any { it.photo != null } || removed?.photo != null
         val next = transform(current)
         store(next)
-        if (current.lines.any { it.photo != null }) cleanReview(getApplication(), next)
+        if (hadPhotos) clean(next)
+    }
+
+    private suspend fun clean(next: ScanStack) =
+        cleanReview(getApplication(), next.copy(lines = next.lines + listOfNotNull(removed)))
+
+    fun remove(line: ScanLine) = edit { current ->
+        removed = line
+        current.copy(lines = current.lines.filterNot { it.key == line.key })
+    }
+
+    // Wait for a running save. The undo tap must not be lost.
+    fun restore(token: String, line: ScanLine, index: Int) {
+        viewModelScope.launch {
+            snapshotFlow { busy }.first { !it }
+            if (stack?.token != token) return@launch
+            edit { current ->
+                removed = null
+                if (current.lines.any { it.key == line.key }) return@edit current
+                current.copy(lines = current.lines.toMutableList().apply { add(index.coerceIn(0, size), line) })
+            }
+        }
     }
 
     fun replace(key: String, line: ScanLine?) = edit { current ->
@@ -146,7 +173,7 @@ internal class StackViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     val next = current.copy(lines = rows)
                     store(next)
-                    if (replace != null) cleanReview(getApplication(), next)
+                    if (replace != null) clean(next)
                     val tone = if (result.cardId == null) ToneGenerator.TONE_PROP_NACK else ToneGenerator.TONE_PROP_BEEP
                     tones?.startTone(tone, 130)
                 }

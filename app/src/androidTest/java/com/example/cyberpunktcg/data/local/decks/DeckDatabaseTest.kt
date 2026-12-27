@@ -132,6 +132,11 @@ class DeckDatabaseTest {
         assertTrue(dao.assign("main", "main-paper", 2))
         assertTrue(!dao.assign("main", "missing", 1))
         assertTrue(!dao.assign("main", "main-paper", 2))
+        val left = dao.unassignedCount("main") ?: 0
+        assertTrue(dao.restoreUnassigned("main", 1))
+        assertEquals(left + 1, dao.unassignedCount("main"))
+        assertTrue(dao.assign("main", null, 1))
+        assertEquals(left, dao.unassignedCount("main") ?: 0)
         assertEquals(1, dao.unassignedCount("main"))
         assertEquals(CollectionStatistics(3, 1, 1), calculateCollectionStatistics(dao.allPrintings()))
         assertEquals(3, deckCatalog(dao.allPrintings()).ownedQuantities["main"])

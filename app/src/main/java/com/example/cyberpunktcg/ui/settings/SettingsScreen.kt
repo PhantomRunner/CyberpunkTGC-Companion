@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,7 @@ import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
 import com.example.cyberpunktcg.BuildConfig
 import androidx.compose.ui.Alignment
@@ -36,15 +35,21 @@ import androidx.compose.ui.unit.dp
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.ThemeMode
 import com.example.cyberpunktcg.sensors.LightSensorState
+import com.example.cyberpunktcg.update.UpdateStep
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Send the theme choice to the Activity so it can update the whole screen.
 @Composable
 internal fun SettingsScreen(
+    page: SettingsPage?,
+    onPageChange: (SettingsPage?) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
     light: LightSensorState?,
+    updates: UpdateViewModel,
+    unsavedDeck: Boolean,
 ) {
-    var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    val update by updates.state.collectAsStateWithLifecycle()
     val activity = androidx.activity.compose.LocalActivity.current as? com.example.cyberpunktcg.CompanionActivity
     val tag = activity?.currentLanguage().orEmpty()
     val languages = listOf("" to stringResource(R.string.follow_system), "en" to "English", "ru" to "Русский")
@@ -53,7 +58,7 @@ internal fun SettingsScreen(
         ThemeMode.DARK -> R.string.theme_dark
         ThemeMode.AUTO -> R.string.theme_auto
     })
-    BackHandler(enabled = page != null) { page = null }
+    BackHandler(enabled = page != null) { onPageChange(null) }
     key(page) {
         Column(
             modifier = Modifier
@@ -66,37 +71,36 @@ internal fun SettingsScreen(
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (page != null) {
-                    TextButton({ page = null }) {
-                        Icon(painterResource(R.drawable.ic_back), null)
-                        Text(stringResource(R.string.settings))
-                    }
-                }
                 when (page) {
                     null -> {
                         GroupLabel(R.string.settings_interface)
                         SettingsGroup {
-                            SettingsRow(R.drawable.ic_moon, R.string.theme_title, theme) { page = SettingsPage.THEME }
+                            SettingsRow(R.drawable.ic_moon, R.string.theme_title, theme) { onPageChange(SettingsPage.THEME) }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             SettingsRow(R.drawable.ic_language, R.string.language,
                                 languages.firstOrNull { it.first == tag }?.second ?: languages.first().second) {
-                                page = SettingsPage.LANGUAGE
+                                onPageChange(SettingsPage.LANGUAGE)
                             }
                         }
                         GroupLabel(R.string.settings_data)
                         SettingsGroup {
                             SettingsRow(R.drawable.ic_collection, R.string.settings_catalog,
-                                stringResource(R.string.settings_catalog_hint)) { page = SettingsPage.CATALOG }
+                                stringResource(R.string.settings_catalog_hint)) { onPageChange(SettingsPage.CATALOG) }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             SettingsRow(R.drawable.ic_backup, R.string.settings_backup,
-                                stringResource(R.string.settings_backup_hint)) { page = SettingsPage.BACKUP }
+                                stringResource(R.string.settings_backup_hint)) { onPageChange(SettingsPage.BACKUP) }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            SettingsRow(R.drawable.ic_update, R.string.updates, when {
+                                update.step == UpdateStep.READY -> stringResource(R.string.update_ready, update.version.orEmpty())
+                                updates.automatic -> stringResource(R.string.updates_auto_on)
+                                else -> stringResource(R.string.updates_auto_off)
+                            }) { onPageChange(SettingsPage.UPDATES) }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             SettingsRow(R.drawable.ic_about, R.string.settings_about,
-                                stringResource(R.string.settings_about_hint)) { page = SettingsPage.ABOUT }
+                                stringResource(R.string.settings_about_hint)) { onPageChange(SettingsPage.ABOUT) }
                         }
                     }
                     SettingsPage.THEME -> {
-                        GroupLabel(R.string.theme_title)
                         Surface(
                             shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -105,20 +109,20 @@ internal fun SettingsScreen(
                                 ThemeOption(
                                     label = stringResource(R.string.theme_light),
                                     selected = themeMode == ThemeMode.LIGHT,
-                                    onClick = { page = null; onThemeModeChange(ThemeMode.LIGHT) },
+                                    onClick = { onPageChange(null); onThemeModeChange(ThemeMode.LIGHT) },
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 ThemeOption(
                                     label = stringResource(R.string.theme_dark),
                                     selected = themeMode == ThemeMode.DARK,
-                                    onClick = { page = null; onThemeModeChange(ThemeMode.DARK) },
+                                    onClick = { onPageChange(null); onThemeModeChange(ThemeMode.DARK) },
                                 )
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 ThemeOption(
                                     label = stringResource(R.string.theme_auto),
                                     supportingText = stringResource(R.string.theme_auto_description),
                                     selected = themeMode == ThemeMode.AUTO,
-                                    onClick = { page = null; onThemeModeChange(ThemeMode.AUTO) },
+                                    onClick = { onPageChange(null); onThemeModeChange(ThemeMode.AUTO) },
                                 )
                             }
                         }
@@ -137,25 +141,23 @@ internal fun SettingsScreen(
                         }
                     }
                     SettingsPage.LANGUAGE -> {
-                        GroupLabel(R.string.language)
                         SettingsGroup {
                             Column(Modifier.fillMaxWidth().selectableGroup()) {
                                 languages.forEach { (code, label) ->
                                     ThemeOption(label, code == tag, {
-                                        page = null
+                                        onPageChange(null)
                                         activity?.changeLanguage(code)
                                     })
                                 }
                             }
                         }
                     }
-                    SettingsPage.CATALOG -> {
-                        GroupLabel(R.string.settings_catalog)
-                        CatalogSettings()
-                    }
+                    SettingsPage.CATALOG -> CatalogSettings()
                     SettingsPage.BACKUP -> BackupSettings()
+                    SettingsPage.UPDATES -> {
+                        UpdateSettings(update, updates.automatic, unsavedDeck, updates::changeAutomatic, updates::checkOrInstall)
+                    }
                     SettingsPage.ABOUT -> {
-                        GroupLabel(R.string.settings_about)
                         Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                         Text(stringResource(R.string.fan_notice), style = MaterialTheme.typography.bodyMedium)
                         GroupLabel(R.string.privacy_title)
@@ -164,6 +166,9 @@ internal fun SettingsScreen(
                         if (!BuildConfig.SAMPLE_CATALOG) {
                             Text(stringResource(R.string.privacy_network), style = MaterialTheme.typography.bodyMedium)
                         }
+                        if (!BuildConfig.DEBUG) {
+                            Text(stringResource(R.string.privacy_updates), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }
@@ -171,7 +176,15 @@ internal fun SettingsScreen(
     }
 }
 
-private enum class SettingsPage { THEME, LANGUAGE, CATALOG, BACKUP, ABOUT }
+// The top bar shows the name of the open page.
+internal enum class SettingsPage(@get:StringRes val titleResId: Int) {
+    THEME(R.string.theme_title),
+    LANGUAGE(R.string.language),
+    CATALOG(R.string.settings_catalog),
+    BACKUP(R.string.settings_backup),
+    UPDATES(R.string.updates),
+    ABOUT(R.string.settings_about),
+}
 
 @Composable
 private fun GroupLabel(title: Int) {

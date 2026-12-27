@@ -18,7 +18,6 @@ internal fun CatalogSettings() {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Int?>(null) }
-    HorizontalDivider()
     if (BuildConfig.SAMPLE_CATALOG) {
         Text(stringResource(R.string.sample_build))
     } else {

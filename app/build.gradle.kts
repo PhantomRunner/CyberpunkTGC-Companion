@@ -70,8 +70,12 @@ android {
         minSdk = 24
         targetSdk = 36
         val candidate = providers.gradleProperty("releaseCandidate").orNull == "true"
-        versionCode = if (candidate) 3 else 4
-        versionName = if (candidate) "1.1.0-rc.1" else "1.1.0"
+        // Raise both for every release. Installed apps update only to a higher version and code.
+        versionCode = if (candidate) 5 else 6
+        versionName = if (candidate) "1.2.0-rc.1" else "1.2.0"
+        // The app looks for its updates in the releases of this repository.
+        buildConfigField("String", "UPDATE_OWNER", "\"PhantomRunner\"")
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"CyberpunkTGC-Companion\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -162,6 +166,10 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // Android supplies org.json on the device but not in local tests.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }

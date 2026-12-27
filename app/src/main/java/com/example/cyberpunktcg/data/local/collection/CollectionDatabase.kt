@@ -201,6 +201,15 @@ internal abstract class CollectionDao {
         return true
     }
 
+    // Undo a removal. The card may have no unassigned row by now.
+    @Transaction
+    open suspend fun restoreUnassigned(cardId: String, amount: Int): Boolean {
+        val total = (unassignedCount(cardId) ?: 0).toLong() + amount
+        if (amount < 1 || total > Int.MAX_VALUE) return false
+        putUnassigned(UnassignedEntity(cardId, total.toInt()))
+        return true
+    }
+
     @Query("DELETE FROM owned_printings")
     abstract suspend fun clearOwned()
 

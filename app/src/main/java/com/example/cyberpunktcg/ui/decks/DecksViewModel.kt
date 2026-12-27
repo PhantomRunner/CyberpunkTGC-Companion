@@ -12,6 +12,7 @@ import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
 import java.util.UUID
 import com.example.cyberpunktcg.domain.adjust
+import com.example.cyberpunktcg.domain.restore
 import com.example.cyberpunktcg.domain.section
 import com.example.cyberpunktcg.domain.transfer
 import com.example.cyberpunktcg.domain.DeckValidation
@@ -189,6 +190,8 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return editingDeck(deckId) != findDeck(deckId)
     }
 
+    fun hasAnyUnsavedChanges(): Boolean = workingCopies.keys.any(::hasUnsavedChanges)
+
     // Keep the name as typed in the draft. Check it and trim spaces when saving.
     fun renameDeck(deckId: String, name: String) {
         val deck = editingDeck(deckId) ?: return
@@ -217,6 +220,13 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         workingCopies = workingCopies + (deckId to deck.copy(legendIds = deck.legendIds - cardId))
     }
 
+    fun restoreLegend(deckId: String, cardId: String, index: Int) {
+        if (!canAddLegend(deckId, cardId)) return
+        val deck = editingDeck(deckId) ?: return
+        val legends = deck.legendIds.toMutableList().apply { add(index.coerceIn(0, size), cardId) }
+        workingCopies = workingCopies + (deckId to deck.copy(legendIds = legends))
+    }
+
     fun cardQuantity(deckId: String, cardId: String, side: Boolean = false): Int =
         editingDeck(deckId)?.section(side)?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
 
@@ -237,6 +247,11 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
     fun removeCard(deckId: String, cardId: String, side: Boolean = false) {
         val deck = editingDeck(deckId) ?: return
         updateItems(deck.adjust(cardId, side, -1))
+    }
+
+    fun restoreCard(deckId: String, cardId: String, side: Boolean, count: Int, index: Int) {
+        val deck = editingDeck(deckId) ?: return
+        updateItems(deck.restore(cardId, side, count, index))
     }
 
     fun transfer(deckId: String, id: String, fromSide: Boolean, exchange: String?) {

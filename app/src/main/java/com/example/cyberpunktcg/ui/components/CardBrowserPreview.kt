@@ -29,6 +29,7 @@ internal fun CardBrowserPreview(
     powerLabel: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    place: String? = null,
     actionLabel: String? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
@@ -39,10 +40,10 @@ internal fun CardBrowserPreview(
     ) {
         // The whole tile can open the card when it has no buttons. Otherwise only the top does.
         if (footer == null) {
-            CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, onClick)
+            CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, place, onClick)
         } else {
             Column {
-                CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, onClick)
+                CardBrowserPreviewBody(card, subtitle, imagePath, powerLabel, actionLabel, place, onClick)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -60,15 +61,18 @@ private fun CardBrowserPreviewBody(
     imagePath: String?,
     powerLabel: String?,
     actionLabel: String?,
+    place: String?,
     onClick: () -> Unit,
 ) {
+    val (focus, open) = rememberCardOpener(place, onClick)
     Column(
         modifier = Modifier.fillMaxWidth()
-            .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = onClick)
+            .then(focus)
+            .clickable(onClickLabel = actionLabel, role = Role.Button, onClick = open)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CardArtworkFrame(imagePath, card.color, Modifier.fillMaxWidth())
+        CardArtworkFrame(imagePath, card.color, Modifier.cardAnchor(place).fillMaxWidth())
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 card.name,

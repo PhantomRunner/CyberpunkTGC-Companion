@@ -38,6 +38,8 @@ internal class CollectionRepository(
 
     suspend fun assign(cardId: String, printingId: String?, quantity: Int) = dao.assign(cardId, printingId, quantity)
 
+    suspend fun restoreUnassigned(cardId: String, quantity: Int) = dao.restoreUnassigned(cardId, quantity)
+
     suspend fun changeQuantity(printingId: String, delta: Int): Boolean =
         dao.changeQuantity(printingId, delta)
 }

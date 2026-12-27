@@ -35,6 +35,7 @@ internal fun CollectionScreen(
     onOpenPrinting: (String) -> Unit,
     onChangeQuantity: (String, Int) -> Unit,
     onAssign: (String, String?, Int) -> Unit,
+    onRestoreUnassigned: (String, Int) -> Unit,
     onRetry: () -> Unit,
 ) {
     val grids = rememberSaveableStateHolder()
@@ -60,19 +61,14 @@ internal fun CollectionScreen(
                 colors = segmentColors,
             ) { Text(stringResource(R.string.collection_owned)) }
         }
-        PendingEditions(state, onAssign)
+        PendingEditions(state, onAssign, onRestoreUnassigned)
         Box(Modifier.weight(1f)) {
             // Save each grid by tab so switching tabs keeps their scroll positions apart.
             grids.SaveableStateProvider(ownedOnly) {
                 if (ownedOnly) {
                     OwnedCards(state, browser, onOpenPrinting, onChangeQuantity, onRetry)
                 } else {
-                    CatalogBrowser(state, browser, onRetry) { printing, _ ->
-                        OwnedQuantityControls(printing, onChangeQuantity)
-                        androidx.compose.material3.TextButton(onClick = { onOpenPrinting(printing.printing.id) }) {
-                            Text(stringResource(R.string.card_details))
-                        }
-                    }
+                    CatalogBrowser(state, browser, onRetry, onOpenPrinting)
                 }
             }
         }
@@ -131,6 +127,7 @@ private fun OwnedCards(
         ) { printing ->
             CollectionCardPreview(
                 printing = printing,
+                place = "owned/${printing.printing.id}",
                 onClick = {
                     keyboard?.hide()
                     focusManager.clearFocus()

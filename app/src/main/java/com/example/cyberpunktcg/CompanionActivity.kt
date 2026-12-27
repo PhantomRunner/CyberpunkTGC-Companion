@@ -4,8 +4,10 @@ import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
+import com.example.cyberpunktcg.update.AppUpdater
 import java.util.Locale
 
 // Android 13+ keeps app languages in sync with system settings. Older devices
@@ -22,6 +24,27 @@ abstract class CompanionActivity : ComponentActivity() {
         } else {
             super.attachBaseContext(newBase)
         }
+    }
+
+    // Tell the updater about open screens so it never restarts the app over unsaved work.
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        AppUpdater.get(this).openScreens++
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppUpdater.get(this).visibleScreens++
+    }
+
+    override fun onStop() {
+        AppUpdater.get(this).visibleScreens--
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        AppUpdater.get(this).openScreens--
+        super.onDestroy()
     }
 
     fun currentLanguage(): String = if (Build.VERSION.SDK_INT >= 33) {
