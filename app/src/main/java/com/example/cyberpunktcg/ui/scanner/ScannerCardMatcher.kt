@@ -2,6 +2,10 @@ package com.example.cyberpunktcg.ui.scanner
 
 import com.example.cyberpunktcg.data.local.collection.CardEntity
 import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
+import com.example.cyberpunktcg.domain.ScanLine
+import com.example.cyberpunktcg.domain.searchNumbers
+import com.example.cyberpunktcg.domain.isCardNumber
+import com.example.cyberpunktcg.domain.printedNumber
 import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.abs
@@ -21,6 +25,22 @@ internal fun matchScannerCards(
     val lines = recognizedText.lineSequence().map(::normalize).filter(String::isNotEmpty).toList()
     if (lines.isEmpty()) return emptyList()
     // Try one line or two in a row. A card name can be split across lines.
+    // A printed card number is stronger evidence than partial rules text.
+    val byNumber = printings.groupBy { it.card.id }.filterKeys { id ->
+        id.any(Char::isDigit) && id.length >= 5 && lines.any { it == normalize(id) }
+    }
+    if (byNumber.isNotEmpty()) return byNumber.values.take(5).map {
+        ScannerCardMatch(it.first().card, it, false)
+    }
+
+    val query = recognizedText.trim()
+    if (query.isCardNumber() && query.length >= 3) {
+        val numbered = printings.searchNumbers(query)
+        if (numbered.isNotEmpty()) return numbered.groupBy { it.card.id }.values.take(5).map {
+            ScannerCardMatch(it.first().card, it, false)
+        }
+    }
+
     val phrases = (lines + lines.zipWithNext { first, second -> "$first $second" }).toSet()
     val matches = printings.groupBy { it.card.id }.values.mapNotNull { editions ->
         rankMatch(editions, phrases)
@@ -121,3 +141,32 @@ private fun normalize(text: String): String = Normalizer.normalize(text, Normali
     .replace(apostrophe, "")
     .replace(separator, " ")
     .trim()
+
+// Require an isolated printed number, not a cost or a partial match in card text.
+private val ocrNumber = Regex("""(?i)(?<![A-Z0-9])([A-Z]?\d{3}[A-Z]?)(?![A-Z0-9])""")
+
+internal fun identifyScan(text: String, catalog: List<CollectionPrinting>): ScanLine {
+    val matches = matchScannerCards(text, catalog)
+    val rawNumbers = ocrNumber.findAll(text).map { it.value.uppercase() }.distinct().toList()
+    val number = rawNumbers.singleOrNull()
+    val tokens = text.uppercase().split(Regex("[^A-Z0-9]+")).toSet()
+    val numbered = if (number == null) emptyList() else catalog.searchNumbers(number)
+    val setCodes = catalog.map { it.cardSet.id.substringBefore('-').uppercase() }.toSet().intersect(tokens)
+    val scope = if (setCodes.isEmpty()) numbered
+        else numbered.filter { it.cardSet.id.substringBefore('-').uppercase() in setCodes }
+    val numberedIds = scope.map { it.card.id }.distinct()
+    val exact = matches.filterNot { it.isApproximate }.map { it.card.id }
+    val possible = when {
+        numbered.isNotEmpty() && exact.isNotEmpty() -> exact.intersect(numberedIds.toSet()).toList()
+        numbered.isNotEmpty() -> numberedIds
+        else -> exact
+    }
+    val id = possible.singleOrNull()
+    if (id == null) return ScanLine(suggestions = (matches.map { it.card.id } + numberedIds).distinct().take(6))
+    val editions = catalog.filter { it.card.id == id }
+    val printing = if (number == null) editions.singleOrNull()?.printing else {
+        val hits = scope.filter { it.card.id == id }
+        hits.singleOrNull()?.printing?.takeIf { it.collectorNumber.printedNumber().equals(number, true) }
+    }
+    return ScanLine(id, printing?.id)
+}

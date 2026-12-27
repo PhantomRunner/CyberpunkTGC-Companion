@@ -15,18 +15,35 @@ internal abstract class DeckDao {
     @Query("SELECT * FROM decks ORDER BY createdAt, id")
     abstract fun observeDecks(): Flow<List<StoredDeck>>
 
+    @Transaction
+    @Query("SELECT * FROM decks ORDER BY createdAt, id")
+    abstract suspend fun allDecks(): List<StoredDeck>
+
+    @Query("DELETE FROM decks")
+    abstract suspend fun clearDecks()
+
     @Insert
     abstract suspend fun createDeck(deck: DeckEntity)
+
+    @Transaction
+    open suspend fun insertWithCards(deck: Deck, createdAt: Long) {
+        createDeck(DeckEntity(deck.id, deck.name, createdAt))
+        check(saveDeck(deck))
+    }
 
     // Save the name and both card lists in one transaction.
     // Keep each card's place so the lists open in the same order next time.
     @Transaction
     open suspend fun saveDeck(deck: Deck): Boolean {
-        require(deck.name.isNotBlank() && deck.items.all { it.quantity > 0 })
+        require(deck.name.isNotBlank() && deck.allItems.all { it.quantity in 1..3 })
+        require(deck.sideCount <= 7 && deck.legendIds.size <= 3)
+        require(deck.allItems.groupBy { it.cardId }.values.all { rows -> rows.sumOf { it.quantity } <= 3 })
         // Stop if the deck is gone. An editor left open should not bring back its cards.
         if (updateName(deck.id, deck.name) == 0) return false
         deleteLegends(deck.id)
         deleteItems(deck.id)
+        deleteSideboard(deck.id)
+        insertSideboard(deck.sideboard.mapIndexed { i, item -> SideboardEntity(deck.id, item.cardId, item.quantity, i) })
         insertLegends(deck.legendIds.mapIndexed { index, id -> DeckLegendEntity(deck.id, id, index) })
         insertItems(deck.items.mapIndexed { index, item -> DeckItemEntity(deck.id, item.cardId, item.quantity, index) })
         return true
@@ -41,6 +58,12 @@ internal abstract class DeckDao {
 
     @Query("DELETE FROM deck_legends WHERE deckId = :deckId")
     protected abstract suspend fun deleteLegends(deckId: String)
+
+    @Query("DELETE FROM deck_sideboard WHERE deckId = :deckId")
+    protected abstract suspend fun deleteSideboard(deckId: String)
+
+    @Insert
+    protected abstract suspend fun insertSideboard(rows: List<SideboardEntity>)
 
     @Query("DELETE FROM deck_items WHERE deckId = :deckId")
     protected abstract suspend fun deleteItems(deckId: String)

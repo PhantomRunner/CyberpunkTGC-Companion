@@ -31,6 +31,7 @@ import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 @Composable
 internal fun ConfirmManualCard(
     state: ManualAddState.Confirming,
+    onCount: (Int) -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -75,6 +76,13 @@ internal fun ConfirmManualCard(
             }
             // Keep the edition on screen for both errors. Say whether the count is full or the
             // save failed.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly) {
+                TextButton({ onCount(state.count - 1) }, enabled = !state.isSaving && state.count > 1) { Text("−") }
+                Text(stringResource(R.string.deck_card_copies, state.count), style = MaterialTheme.typography.titleMedium)
+                TextButton({ onCount(state.count + 1) }, enabled = !state.isSaving && state.count < 999) { Text("+") }
+            }
+            Text(stringResource(R.string.after_scan, state.printing.quantity, state.printing.quantity.toLong() + state.count))
             when (state.error) {
                 ManualAddError.SAVE_FAILED -> QuantitySaveError()
                 ManualAddError.QUANTITY_LIMIT -> Text(
@@ -85,7 +93,8 @@ internal fun ConfirmManualCard(
             }
             Column(modifier = Modifier.fillMaxWidth()) {
                 Button(onClick = onConfirm, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (state.isSaving) R.string.scanner_adding_copy else R.string.scanner_add_copy))
+                    Text(if (state.isSaving) stringResource(R.string.scanner_adding_copy)
+                    else stringResource(R.string.scanner_add_count, state.count))
                 }
                 TextButton(onClick = onCancel, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.cancel))

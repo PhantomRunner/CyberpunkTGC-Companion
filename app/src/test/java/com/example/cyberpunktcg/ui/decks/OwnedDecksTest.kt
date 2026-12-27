@@ -16,7 +16,7 @@ class OwnedDecksTest {
     @get:Rule val modelRule = DecksTestRule()
 
     @Test
-    fun collectionChangesLimitAdditionsAndKeepSavedDeckReferences() = runTest {
+    fun ownershipFilterDoesNotLimitDraftQuantitiesOrRemoveCards() = runTest {
         val legend = DemoCards.cards.first().copy(id = "owned-legend", ram = null)
         val unit = DemoCards.cards.last().copy(id = "owned-main", type = CardType.UNIT, color = legend.color, ram = null)
         val unowned = unit.copy(id = "unowned", name = "Unowned")
@@ -24,18 +24,22 @@ class OwnedDecksTest {
         repository.catalog.value = repository.catalog.value.copy(ownedQuantities = mapOf(legend.id to 1, unit.id to 1))
         val model = modelRule.createModel(repository)
         val deck = model.createDeck("Owned deck")!!
+        assertEquals(listOf(unit, unowned), model.selectableMainCards(deck.id))
+        model.toggleOwned()
         assertEquals(listOf(legend), model.ownedLegends)
         assertEquals(listOf(unit), model.selectableMainCards(deck.id))
         model.addLegend(deck.id, legend.id)
         model.addCard(deck.id, unit.id)
-        assertFalse(model.canAddCard(deck.id, unit.id))
+        assertTrue(model.canAddCard(deck.id, unit.id))
         assertTrue(model.validation(deck.id)!!.hasUnknownRam)
         assertTrue(model.saveDraft(deck.id))
 
         repository.catalog.value = repository.catalog.value.copy(ownedQuantities = emptyMap())
         assertTrue(model.ownedLegends.isEmpty())
         assertFalse(model.canAddLegend(deck.id, legend.id))
-        assertEquals(listOf(unit), model.selectableMainCards(deck.id))
+        assertTrue(model.selectableMainCards(deck.id).isEmpty())
+        model.toggleOwned()
+        assertEquals(listOf(unit, unowned), model.selectableMainCards(deck.id))
         assertEquals(2, model.validation(deck.id)!!.ownershipWarnings.size)
         assertEquals(listOf(legend.id), model.findDeck(deck.id)!!.legendIds)
         val reopened = modelRule.createModel(repository)

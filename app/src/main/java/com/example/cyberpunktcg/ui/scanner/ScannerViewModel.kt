@@ -22,6 +22,8 @@ import kotlinx.coroutines.withContext
 
 // Give the camera and review screens the same photo, text and search results.
 internal data class ScannerUiState(
+    val live: Boolean = false,
+    val liveError: Boolean = false,
     val photoFile: File? = null,
     val isPreparing: Boolean = true,
     val isCapturing: Boolean = false,
@@ -71,12 +73,13 @@ internal sealed interface ManualAddState {
     // Keep the chosen edition and the screen it came from so Back knows where to go.
     data class Confirming(
         val printing: CollectionPrinting,
+        val count: Int = 1,
         val isSaving: Boolean = false,
         val error: ManualAddError? = null,
         val source: ConfirmationSource = ConfirmationSource.CATALOG,
     ) : ManualAddState
     // Keep the card name for the message after saving.
-    data class Added(val printing: CollectionPrinting) : ManualAddState
+    data class Added(val printing: CollectionPrinting, val count: Int = 1) : ManualAddState
 }
 
 // Show whether saving failed or the count is already at its limit.
@@ -91,7 +94,7 @@ internal class ScannerViewModel(
     private val recognizeText: suspend (File) -> String,
     private val loadCatalog: suspend (retry: Boolean) -> ActiveCatalog,
     private val matchingDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val addOwnedCopy: suspend (String) -> Boolean,
+    private val addOwnedCopy: suspend (String, Int) -> Boolean,
 ) : ViewModel() {
     var uiState by mutableStateOf(ScannerUiState())
         private set
@@ -198,6 +201,7 @@ internal class ScannerViewModel(
         pendingCapture = null
         uiState = uiState.copy(
             photoFile = null,
+            liveError = false,
             isCapturing = false,
             hasCaptureError = false,
             ocr = ScannerOcrState.Idle,
@@ -206,7 +210,33 @@ internal class ScannerViewModel(
         )
     }
 
-    // Read the same photo again if the first try fails.
+    // A mode change cancels pending matches before rebinding the camera.
+    fun setLive(enabled: Boolean) {
+        if (uiState.isCapturing) return
+        reset()
+        uiState = uiState.copy(live = enabled, liveError = false)
+    }
+
+    fun liveFailed() {
+        if (uiState.live && manualAddState == ManualAddState.Inactive) {
+            reset()
+            uiState = uiState.copy(live = false, liveError = true)
+        }
+    }
+
+    fun liveFrame(text: String) {
+        if (text.isBlank() || closed || !uiState.live || photoJob?.isActive == true ||
+            manualAddState != ManualAddState.Inactive || uiState.matchState != ScannerMatchState.Idle) return
+        val id = requestId
+        photoJob = viewModelScope.launch {
+            findMatches(text, id, retry = false)
+            val result = uiState.matchState
+            if (requestId == id && result is ScannerMatchState.Results && result.cards.isEmpty()) {
+                uiState = uiState.copy(matchState = ScannerMatchState.Idle)
+            }
+        }
+    }
+
     fun retryRecognition() {
         val state = uiState
         val photo = state.photoFile ?: return
@@ -324,13 +354,18 @@ internal class ScannerViewModel(
     }
 
     // Add one copy. If saving fails, leave the same edition open for Retry.
+    fun setCount(count: Int) {
+        val pending = manualAddState as? ManualAddState.Confirming ?: return
+        if (!pending.isSaving && count in 1..999) manualAddState = pending.copy(count = count, error = null)
+    }
+
     fun confirmPrinting() {
         val confirmation = manualAddState as? ManualAddState.Confirming ?: return
         if (confirmation.isSaving) return
         manualAddState = confirmation.copy(isSaving = true, error = null)
         viewModelScope.launch {
             val error = try {
-                if (addOwnedCopy(confirmation.printing.printing.id)) null else ManualAddError.QUANTITY_LIMIT
+                if (addOwnedCopy(confirmation.printing.printing.id, confirmation.count)) null else ManualAddError.QUANTITY_LIMIT
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -339,7 +374,7 @@ internal class ScannerViewModel(
             // Keep the photo and choice if saving fails. Clear them once the copy is saved.
             if (error == null) {
                 reset()
-                manualAddState = ManualAddState.Added(confirmation.printing)
+                manualAddState = ManualAddState.Added(confirmation.printing, confirmation.count)
             } else {
                 manualAddState = confirmation.copy(error = error)
             }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -101,6 +102,16 @@ internal fun ScannerScreen(
 
     when {
         // A saved photo can still be shown even if the app no longer has camera permission.
+        state.live && state.matchState != ScannerMatchState.Idle -> {
+            androidx.activity.compose.BackHandler(onBack = viewModel::reset)
+            Column(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ScannerSuggestions(state.matchState, viewModel::reset, viewModel::selectSuggestedCard)
+                }
+                ScannerActions(stringResource(R.string.scanner_scan_another), viewModel::reset, onFindManually)
+            }
+        }
         state.photoFile != null -> PhotoReview(
             photo = state.photoFile,
             ocr = state.ocr,

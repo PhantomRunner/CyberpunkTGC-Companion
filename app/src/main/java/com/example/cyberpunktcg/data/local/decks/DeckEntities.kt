@@ -43,10 +43,23 @@ internal data class DeckLegendEntity(val deckId: String, val cardId: String, val
 internal data class DeckItemEntity(val deckId: String, val cardId: String, val quantity: Int, val position: Int)
 
 // Room joins the deck with its Legend and Main lists for the repository.
+@Entity(
+    tableName = "deck_sideboard",
+    primaryKeys = ["deckId", "cardId"],
+    foreignKeys = [
+        ForeignKey(entity = DeckEntity::class, parentColumns = ["id"], childColumns = ["deckId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = CardEntity::class, parentColumns = ["id"], childColumns = ["cardId"]),
+    ],
+    indices = [Index("cardId")],
+)
+// Each Main card has a count and a position within its deck.
+internal data class SideboardEntity(val deckId: String, val cardId: String, val quantity: Int, val position: Int)
+
 internal data class StoredDeck(
     @Embedded val deck: DeckEntity,
     @Relation(parentColumn = "id", entityColumn = "deckId") val legends: List<DeckLegendEntity>,
     @Relation(parentColumn = "id", entityColumn = "deckId") val items: List<DeckItemEntity>,
+    @Relation(parentColumn = "id", entityColumn = "deckId") val sideboard: List<SideboardEntity>,
 ) {
     // Room can return the cards in any order. Use the saved positions to put them back in
     // order.
@@ -54,6 +67,7 @@ internal data class StoredDeck(
         id = deck.id,
         name = deck.name,
         legendIds = legends.sortedBy { it.position }.map { it.cardId },
+        sideboard = sideboard.sortedBy { it.position }.map { DeckItem(it.cardId, it.quantity) },
         items = items.sortedBy { it.position }.map { DeckItem(it.cardId, it.quantity) },
     )
 }

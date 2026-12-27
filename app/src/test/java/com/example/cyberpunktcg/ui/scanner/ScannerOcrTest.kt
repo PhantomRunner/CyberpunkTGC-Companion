@@ -175,7 +175,7 @@ class ScannerOcrTest {
             photoDirectory = temporaryFolder.newFolder(),
             recognizeText = recognizeText,
             loadCatalog = { ActiveCatalog.Missing },
-            addOwnedCopy = { error("Text recognition must not change the collection") },
+            addOwnedCopy = { _, _ -> error("Text recognition must not change the collection") },
         )
         store.put("scanner", scanner)
         scanner.prepare()

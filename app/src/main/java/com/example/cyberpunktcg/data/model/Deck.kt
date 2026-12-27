@@ -6,7 +6,11 @@ data class Deck(
     val name: String,
     val legendIds: List<String> = emptyList(),
     val items: List<DeckItem> = emptyList(),
+    val sideboard: List<DeckItem> = emptyList(),
 ) {
+    val allItems get() = items + sideboard
+    val sideCount get() = sideboard.sumOf { it.quantity }
+
     // Three copies of one card take three slots in Main.
     val mainCardCount: Int
         get() = items.sumOf { it.quantity }

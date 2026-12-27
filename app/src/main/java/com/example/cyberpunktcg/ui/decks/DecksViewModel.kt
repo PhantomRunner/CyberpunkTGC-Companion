@@ -11,10 +11,16 @@ import com.example.cyberpunktcg.data.model.CardType
 import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
 import java.util.UUID
+import com.example.cyberpunktcg.domain.adjust
+import com.example.cyberpunktcg.domain.restore
+import com.example.cyberpunktcg.domain.section
+import com.example.cyberpunktcg.domain.transfer
 import com.example.cyberpunktcg.domain.DeckValidation
 import com.example.cyberpunktcg.domain.countCardCopies
 import com.example.cyberpunktcg.domain.validateDeck
-import com.example.cyberpunktcg.domain.selectedLegendColors
+import com.example.cyberpunktcg.domain.fits
+import com.example.cyberpunktcg.domain.calculateRamLimits
+import com.example.cyberpunktcg.domain.missingCopies
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -32,8 +38,34 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
     private var workingCopies: Map<String, Deck> by mutableStateOf(emptyMap())
     private var previewOrders: Map<String, List<String>> by mutableStateOf(emptyMap())
 
-    private var cards: List<Card> by mutableStateOf(emptyList())
-    private var ownedQuantities: Map<String, Int> by mutableStateOf(emptyMap())
+    var cards: List<Card> by mutableStateOf(emptyList())
+        private set
+    // Keep an unrecognized list while the player switches tabs to update the catalog.
+    var pendingImport by mutableStateOf("")
+    var onlyOwned by mutableStateOf(false)
+        private set
+
+    fun toggleOwned() { onlyOwned = !onlyOwned }
+
+    fun missingFor(selection: List<Deck>) = missingCopies(selection, cards, ownedQuantities)
+
+    fun previewImport(text: String, fallback: String) =
+        com.example.cyberpunktcg.domain.previewDeck(text, cards, ownedQuantities, fallback)
+
+    suspend fun importDeck(text: String, fallback: String): Deck? {
+        val preview = previewImport(text, fallback)
+        if (!preview.canSave || isSaving || loadFailed || isLoading) return null
+        val deck = preview.deck.copy(id = UUID.randomUUID().toString())
+        return deck.takeIf {
+            write {
+                repository.createDeck(deck)
+                decks = decks.filterNot { it.id == deck.id } + deck
+                true
+            }
+        }
+    }
+    var ownedQuantities: Map<String, Int> by mutableStateOf(emptyMap())
+        private set
     var isLoading by mutableStateOf(true)
         private set
     var loadFailed by mutableStateOf(false)
@@ -87,10 +119,21 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
 
     fun findCard(cardId: String?): Card? = cards.firstOrNull { it.id == cardId }
 
-    // Keep cards already in the draft visible at zero owned copies so they can be removed.
     fun selectableMainCards(deckId: String?): List<Card> {
-        val selected = editingDeck(deckId)?.items.orEmpty().map { it.cardId }.toSet()
-        return mainCards.filter { ownedQuantity(it.id) > 0 || it.id in selected }
+        val selected = editingDeck(deckId)?.legendIds.orEmpty().mapNotNull(::findCard)
+        val limits = calculateRamLimits(selected)
+        return mainCards.filter { (!onlyOwned || ownedQuantity(it.id) > 0) && it.fits(selected, limits) }
+    }
+
+    fun removeIncompatible(deckId: String, side: Boolean? = null) {
+        val deck = editingDeck(deckId) ?: return
+        val ids = validation(deckId)?.incompatibleIds.orEmpty()
+        if (ids.isEmpty()) return
+        workingCopies = workingCopies + (deckId to deck.copy(
+            items = if (side == true) deck.items else deck.items.filterNot { it.cardId in ids },
+            sideboard = if (side == false) deck.sideboard else deck.sideboard.filterNot { it.cardId in ids },
+        ))
+        previewOrders = previewOrders - deckId
     }
 
     // Create an empty saved deck before the editor opens.
@@ -147,17 +190,18 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         return editingDeck(deckId) != findDeck(deckId)
     }
 
+    fun hasAnyUnsavedChanges(): Boolean = workingCopies.keys.any(::hasUnsavedChanges)
+
     // Keep the name as typed in the draft. Check it and trim spaces when saving.
     fun renameDeck(deckId: String, name: String) {
         val deck = editingDeck(deckId) ?: return
         workingCopies = workingCopies + (deckId to deck.copy(name = name))
     }
 
-    // The player must own the Legend and its name must be new to the deck.
+    // Ownership is informational. Duplicate Legend names are not allowed.
     fun canAddLegend(deckId: String, cardId: String): Boolean {
         val deck = editingDeck(deckId) ?: return false
         val legend = legends.firstOrNull { it.id == cardId } ?: return false
-        if (ownedQuantity(cardId) == 0) return false
         val selectedNames = legends.filter { it.id in deck.legendIds }.map { it.name }
         return deck.legendIds.size < 3 && legend.name !in selectedNames
     }
@@ -176,44 +220,50 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
         workingCopies = workingCopies + (deckId to deck.copy(legendIds = deck.legendIds - cardId))
     }
 
-    fun cardQuantity(deckId: String, cardId: String): Int {
-        return editingDeck(deckId)?.items?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
+    fun restoreLegend(deckId: String, cardId: String, index: Int) {
+        if (!canAddLegend(deckId, cardId)) return
+        val deck = editingDeck(deckId) ?: return
+        val legends = deck.legendIds.toMutableList().apply { add(index.coerceIn(0, size), cardId) }
+        workingCopies = workingCopies + (deckId to deck.copy(legendIds = legends))
     }
 
-    // To add a Main card, check its Legend colour, the copy limit and the number owned.
-    fun canAddCard(deckId: String, cardId: String): Boolean {
+    fun cardQuantity(deckId: String, cardId: String, side: Boolean = false): Int =
+        editingDeck(deckId)?.section(side)?.firstOrNull { it.cardId == cardId }?.quantity ?: 0
+
+    fun canAddCard(deckId: String, cardId: String, side: Boolean = false): Boolean {
         val deck = editingDeck(deckId) ?: return false
+        if (side && deck.sideCount >= 7) return false
         val card = mainCards.firstOrNull { it.id == cardId } ?: return false
-        if (card.color !in selectedLegendColors(deck, cards)) return false
-        return countCardCopies(deck.items, cards, card) < 3 && cardQuantity(deckId, cardId) < ownedQuantity(cardId)
+        val selected = deck.legendIds.mapNotNull(::findCard)
+        return card.fits(selected, calculateRamLimits(selected)) && countCardCopies(deck.allItems, cards, card) < 3
     }
 
-    // Keep one line per Main card ID. Adding another copy raises its count.
-    fun addCard(deckId: String, cardId: String) {
-        if (!canAddCard(deckId, cardId)) return
+    fun addCard(deckId: String, cardId: String, side: Boolean = false) {
+        if (!canAddCard(deckId, cardId, side)) return
         val deck = editingDeck(deckId) ?: return
-        val quantity = cardQuantity(deckId, cardId)
-        val items = if (quantity == 0) {
-            deck.items + DeckItem(cardId, 1)
-        } else {
-            deck.items.map { if (it.cardId == cardId) it.copy(quantity = it.quantity + 1) else it }
-        }
-        workingCopies = workingCopies + (deckId to deck.copy(items = items))
-        previewOrders = previewOrders - deckId
+        updateItems(deck.adjust(cardId, side, 1))
     }
 
-    // Remove the card at zero copies. Changing the count also resets Preview order.
-    fun removeCard(deckId: String, cardId: String) {
+    fun removeCard(deckId: String, cardId: String, side: Boolean = false) {
         val deck = editingDeck(deckId) ?: return
-        val items = deck.items.mapNotNull { item ->
-            when {
-                item.cardId != cardId -> item
-                item.quantity > 1 -> item.copy(quantity = item.quantity - 1)
-                else -> null
-            }
-        }
-        workingCopies = workingCopies + (deckId to deck.copy(items = items))
-        previewOrders = previewOrders - deckId
+        updateItems(deck.adjust(cardId, side, -1))
+    }
+
+    fun restoreCard(deckId: String, cardId: String, side: Boolean, count: Int, index: Int) {
+        val deck = editingDeck(deckId) ?: return
+        updateItems(deck.restore(cardId, side, count, index))
+    }
+
+    fun transfer(deckId: String, id: String, fromSide: Boolean, exchange: String?) {
+        val deck = editingDeck(deckId) ?: return
+        val blocked = validation(deckId)?.incompatibleIds.orEmpty()
+        if (id in blocked || (exchange != null && exchange in blocked)) return
+        updateItems(deck.transfer(id, fromSide, exchange))
+    }
+
+    private fun updateItems(deck: Deck) {
+        workingCopies = workingCopies + (deck.id to deck)
+        previewOrders = previewOrders - deck.id
     }
 
     // Check the draft against the latest cards and counts so warnings stay up to date.
@@ -248,6 +298,11 @@ internal class DecksViewModel(private val repository: DeckRepository) : ViewMode
             previewOrders = previewOrders - deckId
             true
         }
+    }
+
+    fun scannedDeckSaved(deck: Deck) {
+        decks = if (decks.any { it.id == deck.id }) decks.map { if (it.id == deck.id) deck else it } else decks + deck
+        discardChanges(deck.id)
     }
 
     // Throw away the edits and preview order. Keep the saved deck.

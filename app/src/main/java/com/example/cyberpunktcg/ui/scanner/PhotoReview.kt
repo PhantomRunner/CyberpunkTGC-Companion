@@ -151,7 +151,7 @@ internal fun PhotoReview(
 
 // Retry the card search using the text we already have.
 @Composable
-private fun ScannerSuggestions(
+internal fun ScannerSuggestions(
     state: ScannerMatchState,
     onRetry: () -> Unit,
     onSelectCard: (String) -> Unit,

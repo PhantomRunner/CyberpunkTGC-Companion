@@ -1,7 +1,7 @@
 package com.example.cyberpunktcg.ui.scanner
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.example.cyberpunktcg.CompanionActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -12,7 +12,7 @@ import java.io.File
 
 // Scanner has its own Activity. It saves confirmed cards to the same collection as the main
 // app.
-class ScannerActivity : ComponentActivity() {
+class ScannerActivity : CompanionActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val photoDirectory = File(cacheDir, "scanner_photos")
@@ -28,7 +28,7 @@ class ScannerActivity : ComponentActivity() {
                         if (retry) collection.retry()
                         collection.awaitActiveCatalog()
                     },
-                    addOwnedCopy = { printingId -> repository.changeQuantity(printingId, 1) },
+                    addOwnedCopy = repository::changeQuantity,
                 )
             }
         }

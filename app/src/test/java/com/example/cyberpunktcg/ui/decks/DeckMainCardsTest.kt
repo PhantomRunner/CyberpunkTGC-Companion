@@ -1,6 +1,8 @@
 package com.example.cyberpunktcg.ui.decks
 
+import com.example.cyberpunktcg.data.model.Deck
 import com.example.cyberpunktcg.data.model.DeckItem
+import com.example.cyberpunktcg.domain.restore
 import com.example.cyberpunktcg.data.model.CardColor
 import com.example.cyberpunktcg.data.sample.DemoCards
 import org.junit.Assert.assertEquals
@@ -54,7 +56,7 @@ class DeckMainCardsTest {
     }
 
     @Test
-    fun onlySelectedMainColorsCanBeAddedAndDeckIdsRemainIndependent() = runTest {
+    fun incompleteLegendsAllowPlanningAllColorsAndDeckIdsRemainIndependent() = runTest {
         val model = modelRule.createModel()
         val first = model.createDeck("First")!!
         val second = model.createDeck("Second")!!
@@ -69,8 +71,8 @@ class DeckMainCardsTest {
         assertFalse(model.hasUnsavedChanges(first.id))
         model.addLegend(first.id, "demo1")
         model.mainCards.forEach { card -> repeat(4) { model.addCard(first.id, card.id) } }
-        assertEquals(3, model.editingDeck(first.id)!!.mainCardCount)
-        assertEquals(listOf(DeckItem("demo5", 3)), model.editingDeck(first.id)!!.items)
+        assertEquals(15, model.editingDeck(first.id)!!.mainCardCount)
+        assertEquals(model.mainCards.map { DeckItem(it.id, 3) }, model.editingDeck(first.id)!!.items)
         assertTrue(model.editingDeck(first.id)!!.items.all { it.quantity == 3 })
         assertEquals(first, model.findDeck(first.id))
         assertEquals(second, model.editingDeck(second.id))
@@ -98,5 +100,35 @@ class DeckMainCardsTest {
         assertTrue(model.saveDraft(deck.id))
         assertEquals(emptyList<DeckItem>(), model.findDeck(deck.id)!!.items)
         assertEquals(listOf("demo1"), model.findDeck(deck.id)!!.legendIds)
+    }
+
+    @Test
+    fun undoneRemovalLeavesNothingToSave() = runTest {
+        val model = modelRule.createModel()
+        val deck = model.createDeck("Undo")!!
+        model.addLegend(deck.id, "demo1")
+        model.addCard(deck.id, "demo2")
+        model.addCard(deck.id, "demo5")
+        model.saveDraft(deck.id)
+        val saved = model.findDeck(deck.id)!!
+        assertEquals(2, saved.items.size)
+        saved.items.forEachIndexed { index, item ->
+            model.removeCard(deck.id, item.cardId)
+            model.restoreCard(deck.id, item.cardId, false, 1, index)
+            assertEquals(saved, model.editingDeck(deck.id))
+        }
+        model.removeLegend(deck.id, "demo1")
+        model.restoreLegend(deck.id, "demo1", 0)
+        assertFalse(model.hasUnsavedChanges(deck.id))
+    }
+
+    @Test
+    fun undoNeverOverfillsTheSideboard() {
+        val side = listOf(DeckItem("a", 3), DeckItem("b", 3))
+        val deck = Deck("id", "Side", sideboard = side)
+        assertEquals(7, deck.restore("c", true, 3, 0).sideCount)
+        assertEquals(DeckItem("c", 1), deck.restore("c", true, 3, 0).sideboard.first())
+        val full = deck.restore("c", true, 1, 2)
+        assertEquals(full, full.restore("a", true, 1, 0))
     }
 }

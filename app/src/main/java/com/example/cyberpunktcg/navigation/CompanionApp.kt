@@ -8,7 +8,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +25,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.cyberpunktcg.data.local.decks.RoomDeckRepository
+import com.example.cyberpunktcg.ui.components.CardTransitionLayout
+import com.example.cyberpunktcg.ui.components.LocalUndo
+import com.example.cyberpunktcg.ui.components.rememberUndo
 import com.example.cyberpunktcg.ui.decks.DecksViewModel
+import com.example.cyberpunktcg.ui.settings.SettingsPage
+import com.example.cyberpunktcg.ui.settings.UpdateViewModel
+import com.example.cyberpunktcg.update.UpdateStep
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cyberpunktcg.data.model.ThemeMode
 import com.example.cyberpunktcg.sensors.SensorsViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -43,6 +53,8 @@ internal fun CompanionApp(
     val context = LocalContext.current.applicationContext
     val factory = remember(context) { viewModelFactory { initializer { DecksViewModel(RoomDeckRepository(context)) } } }
     val decksViewModel: DecksViewModel = viewModel(factory = factory)
+    val updates: UpdateViewModel = viewModel()
+    val update by updates.state.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     // Read the current route so the app bars can follow screen changes.
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -58,8 +70,16 @@ internal fun CompanionApp(
     // The route may still be loading when the dialog state is restored.
     var discardDeckId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    val openSettingsPage = settingsPage.takeIf { currentDestination == AppDestination.Settings }
+    // Undo belongs to the screen that removed the card. Later edits could make it wrong.
+    val undo = rememberUndo()
+    LaunchedEffect(backStackEntry?.id) { undo.dismiss() }
+
     val onBack: () -> Unit = {
-        if (decksViewModel.hasUnsavedChanges(editorDeckId)) {
+        if (openSettingsPage != null) {
+            settingsPage = null
+        } else if (decksViewModel.hasUnsavedChanges(editorDeckId)) {
             discardDeckId = editorDeckId
         } else {
             navController.popBackStack()
@@ -68,7 +88,7 @@ internal fun CompanionApp(
 
     val onTabSelected: (AppDestination) -> Unit = { selectedTab ->
         when {
-            selectedTab == AppDestination.Scanner -> onOpenScanner()
+            selectedTab == AppDestination.Scanner -> navController.navigate(selectedTab.route) { launchSingleTop = true }
             selectedTab != currentDestination.mainTab -> navigateToMainTab(navController, selectedTab)
         }
     }
@@ -97,40 +117,52 @@ internal fun CompanionApp(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(undo.host) },
         topBar = {
-            AppTopBar(
-                titleResId = if (currentDestination == AppDestination.Home) {
-                    R.string.app_short_name
-                } else {
-                    currentDestination.titleResId
+            if (currentDestination != AppDestination.Scanner) AppTopBar(
+                titleResId = when {
+                    openSettingsPage != null -> openSettingsPage.titleResId
+                    currentDestination == AppDestination.Home -> R.string.app_short_name
+                    else -> currentDestination.titleResId
                 },
-                showBackButton = currentDestination != currentDestination.mainTab,
+                showBackButton = openSettingsPage != null || currentDestination != currentDestination.mainTab,
                 onBackClick = onBack,
             )
         },
         bottomBar = {
-            AppBottomBar(
+            if (currentDestination != AppDestination.Scanner) AppBottomBar(
                 selectedTab = currentDestination.mainTab,
+                updateReady = update.step == UpdateStep.READY,
                 onTabSelected = onTabSelected,
             )
         },
     ) { innerPadding ->
-        AppNavHost(
-            navController = navController,
-            themeMode = themeMode,
-            onThemeModeChange = onThemeModeChange,
-            sensors = sensors,
-            decksViewModel = decksViewModel,
-            onEditorBack = onBack,
-            onTabSelected = onTabSelected,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                // The screen already has padding from Scaffold. Use just the extra space needed
-                // for the keyboard.
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
-        )
+        CompositionLocalProvider(LocalUndo provides undo) {
+            CardTransitionLayout(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    // The screen already has padding from Scaffold. Use just the extra space needed
+                    // for the keyboard.
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
+            ) {
+                AppNavHost(
+                    navController = navController,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    sensors = sensors,
+                    decksViewModel = decksViewModel,
+                    updates = updates,
+                    onEditorBack = onBack,
+                    onSingleScanner = onOpenScanner,
+                    onTabSelected = onTabSelected,
+                    settingsPage = settingsPage,
+                    onSettingsPageChange = { settingsPage = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
 

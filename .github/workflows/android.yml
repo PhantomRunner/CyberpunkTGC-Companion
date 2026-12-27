@@ -1,0 +1,28 @@
+name: Android checks
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test and assemble the fictional catalog build
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Reject release builds without private inputs
+        run: |
+          if ./gradlew --no-daemon :app:verifyReleaseInputs > "$RUNNER_TEMP/release-guard.log" 2>&1; then
+            exit 1
+          fi
+          grep -q 'A release needs' "$RUNNER_TEMP/release-guard.log"

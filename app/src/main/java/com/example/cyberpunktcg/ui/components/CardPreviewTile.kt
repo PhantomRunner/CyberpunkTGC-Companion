@@ -25,7 +25,7 @@ import com.example.cyberpunktcg.ui.theme.frameColor
 
 // Use the same tile with or without a tap action.
 @Composable
-internal fun CardPreviewTile(card: Card, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+internal fun CardPreviewTile(card: Card, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val border = BorderStroke(2.dp, card.color.frameColor)
     val colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     if (onClick == null) {

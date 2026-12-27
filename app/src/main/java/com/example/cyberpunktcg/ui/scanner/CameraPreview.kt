@@ -2,6 +2,10 @@ package com.example.cyberpunktcg.ui.scanner
 
 import android.util.Log
 import android.view.Surface
+import androidx.camera.core.ImageAnalysis
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
@@ -93,7 +97,14 @@ internal fun CameraPreview(
 
     // Set up CameraX once for this view and lifecycle.
     // onDispose removes the listeners and stops the preview and capture.
-    DisposableEffect(previewView, lifecycleOwner, viewModel) {
+    DisposableEffect(previewView, lifecycleOwner, viewModel, state.live) {
+        val analysis = if (state.live) ImageAnalysis.Builder()
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build() else null
+        val liveReader = analysis?.let { LiveReader(viewModel::liveFrame, viewModel::liveFailed) }
+        if (analysis != null && liveReader != null) {
+            analysis.setAnalyzer(ContextCompat.getMainExecutor(context), liveReader)
+        }
         val providerFuture = ProcessCameraProvider.getInstance(context)
         val preview = Preview.Builder().build()
         var provider: ProcessCameraProvider? = null
@@ -126,7 +137,7 @@ internal fun CameraPreview(
                         preview.setSurfaceProvider(previewView.surfaceProvider)
                         // Use the Activity's lifecycle so CameraX starts and stops the preview
                         // and capture.
-                        val camera = cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
+                        val camera = cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview, analysis ?: imageCapture)
                         isBound = true
                         cameraInfo = camera.cameraInfo
                         camera.cameraInfo.cameraState.observe(lifecycleOwner, errorObserver)
@@ -148,11 +159,20 @@ internal fun CameraPreview(
             lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
             previewView.previewStreamState.removeObserver(streamObserver)
             cameraInfo?.cameraState?.removeObserver(errorObserver)
-            provider?.unbind(preview, imageCapture)
+            analysis?.clearAnalyzer()
+            liveReader?.close()
+            provider?.unbind(preview, analysis ?: imageCapture)
         }
     }
 
     Column(modifier = modifier) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            FilterChip(selected = state.live, onClick = { viewModel.setLive(true) },
+                enabled = !state.isCapturing, label = { Text(stringResource(R.string.live_mode)) })
+            FilterChip(selected = !state.live, onClick = { viewModel.setLive(false) },
+                modifier = Modifier.padding(start = 8.dp), enabled = !state.isCapturing,
+                label = { Text(stringResource(R.string.still_mode)) })
+        }
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth()
                 .padding(start = 20.dp, top = 8.dp, end = 20.dp)
@@ -173,7 +193,13 @@ internal fun CameraPreview(
                 CircularProgressIndicator()
             }
         }
-        ScannerActions(
+        if (state.live) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(if (lightState.isLowLight) R.string.camera_low_light else R.string.live_hint),
+                    style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onFindManually) { Text(stringResource(R.string.manual_lookup)) }
+            }
+        } else ScannerActions(
             primaryLabel = stringResource(if (state.isCapturing) R.string.camera_taking_photo else R.string.camera_take_photo),
             onFindManually = onFindManually,
             enabled = isBound && isStreaming && !state.isPreparing && !state.isCapturing,
@@ -183,6 +209,7 @@ internal fun CameraPreview(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (state.liveError) Text(stringResource(R.string.scan_mode_failure))
                     if (state.hasCaptureError) {
                         Text(
                             stringResource(R.string.camera_capture_failed),

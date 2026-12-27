@@ -79,11 +79,12 @@ internal fun ScannerFlow(
                 }
                 is ManualAddState.Confirming -> ConfirmManualCard(
                     state = state,
+                    onCount = scanner::setCount,
                     onConfirm = scanner::confirmPrinting,
                     onCancel = scanner::backFromManualAdd,
                 )
                 is ManualAddState.Added -> CollectionMessage(
-                    stringResource(R.string.scanner_added_card, state.printing.card.name),
+                    stringResource(R.string.scanner_added_count, state.printing.card.name, state.count),
                 ) {
                     Button(onClick = onDone) { Text(stringResource(R.string.scanner_done)) }
                     TextButton(onClick = scanner::scanAnother) { Text(stringResource(R.string.scanner_scan_another)) }

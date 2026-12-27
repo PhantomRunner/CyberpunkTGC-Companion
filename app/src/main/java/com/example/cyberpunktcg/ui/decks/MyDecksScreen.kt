@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.Flow
 @Composable
 internal fun MyDecksScreen(
     decks: List<Deck>,
+    model: DecksViewModel,
     legends: List<Card>,
     onCreateDeck: (String) -> Unit,
     onOpenDeck: (String) -> Unit,
@@ -59,6 +60,12 @@ internal fun MyDecksScreen(
     accelerometerAvailable: Boolean,
     onRandomDeck: () -> Unit,
 ) {
+    var tool by rememberSaveable { mutableStateOf("") }
+    if (tool == "compare") DeckComparison(model) { tool = "" }
+    if (tool == "paste") PasteDeck(model, { tool = "" }) { id ->
+        tool = ""
+        onOpenDeck(id)
+    }
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var newDeckName by rememberSaveable { mutableStateOf("") }
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -68,7 +75,7 @@ internal fun MyDecksScreen(
     // Pause the shake shortcut while a dialog is open.
     ShakeEffect(
         events = shakeEvents,
-        enabled = accelerometerAvailable && decks.isNotEmpty() && !showCreateDialog && deckToDelete == null,
+        enabled = accelerometerAvailable && decks.isNotEmpty() && tool.isEmpty() && !showCreateDialog && deckToDelete == null,
         onShake = onRandomDeck,
     )
 
@@ -82,6 +89,9 @@ internal fun MyDecksScreen(
             contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item(key = "deck_tools") {
+                DeckTools(decks.isNotEmpty()) { tool = it }
+            }
             if (decks.isEmpty()) {
                 item(key = "empty_decks") { EmptyDeckList(onCreateDeck = startNewDeck) }
             } else {

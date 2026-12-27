@@ -38,6 +38,10 @@ internal fun DeckValidationSummary(validation: DeckValidation) {
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleSmall,
             )
+            Text(stringResource(R.string.side_count, validation.sideCount))
+            if (validation.hasSideWarning) {
+                Text(stringResource(R.string.side_need, 7 - validation.sideCount), color = colors.error)
+            }
             DeckAllowedColorsText(validation)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

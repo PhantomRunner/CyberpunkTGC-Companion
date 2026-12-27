@@ -1,7 +1,12 @@
 package com.example.cyberpunktcg.ui.collection
 
+import com.example.cyberpunktcg.domain.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,13 +38,14 @@ import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.ui.browser.CardBrowser
 import com.example.cyberpunktcg.ui.browser.CardBrowserViewModel
 
-// Show one tile per card. Collection and Scanner share the same edition picker.
+// Show one tile per edition. Collection opens its details. Scanner asks the user to select it.
 @Composable
 internal fun CatalogBrowser(
     state: CollectionUiState,
     browser: CardBrowserViewModel,
     onRetry: () -> Unit,
-    editionContent: @Composable (printing: CollectionPrinting, dismiss: () -> Unit) -> Unit,
+    onOpenPrinting: ((String) -> Unit)? = null,
+    editionContent: @Composable (printing: CollectionPrinting, dismiss: () -> Unit) -> Unit = { _, _ -> },
 ) {
     if (state.readFailed) {
         CollectionReadError(onRetry)
@@ -68,42 +74,52 @@ internal fun CatalogBrowser(
         return
     }
 
-    // Search by card name, then show all its editions when the user opens the picker.
-    val byCard = remember(printings) { printings.groupBy { it.card.id } }
+    // Filter by game card, then retain only the individual editions matching the number.
     val browserState = browser.uiState
+    val query = browserState.query.trim()
+    val byCard = remember(printings, query) { printings.searchNumbers(query).groupBy { it.card.id } }
     val visible = remember(byCard, browser, browserState) {
-        browser.visibleCards(byCard.values.map { it.first().card })
+        browser.visibleCards(byCard.values.map { it.first().card }) { card, term ->
+            term.isCardNumber() || byCard.getValue(card.id).any { it.printing.id.equals(term, true) }
+        }.flatMap { byCard.getValue(it.id) }.searchNumbers(query)
     }
-    // Save the card ID so rotation can reopen the picker with the current data from Room.
-    var selectedCardId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedPrintingId by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     CardBrowser(
         cards = visible,
-        itemKey = CardEntity::id,
+        itemKey = { it.printing.id },
         state = browserState,
         onQueryChange = browser::setQuery,
         onTypesChange = browser::setSelectedTypes,
         onColorsChange = browser::setSelectedColors,
         onSortFieldChange = browser::setSortField,
         onSortDirectionChange = browser::setSortDirection,
-    ) { card ->
+    ) { edition ->
         CollectionCardPreview(
-            printing = byCard.getValue(card.id).first(),
-            actionLabel = stringResource(R.string.collection_choose_edition),
+            printing = edition,
+            footer = {
+                PrintingLabel(edition)
+                Text(stringResource(R.string.collection_owned_count, edition.quantity))
+            },
+            actionLabel = stringResource(
+                if (onOpenPrinting != null) R.string.card_details else R.string.collection_choose_edition,
+            ),
+            place = if (onOpenPrinting != null) "all/${edition.printing.id}" else null,
             onClick = {
                 keyboard?.hide()
                 focusManager.clearFocus()
-                selectedCardId = card.id
+                if (onOpenPrinting != null) onOpenPrinting(edition.printing.id)
+                else selectedPrintingId = edition.printing.id
             },
         )
     }
 
-    byCard[selectedCardId]?.let { editions ->
+    visible.find { it.printing.id == selectedPrintingId }?.let { edition ->
         EditionPicker(
-            editions = editions,
+            editions = listOf(edition),
             saveFailed = state.saveFailed,
-            onDismiss = { selectedCardId = null },
+            onDismiss = { selectedPrintingId = null },
             editionContent = editionContent,
         )
     }
@@ -154,7 +170,15 @@ internal fun EditionPicker(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        PrintingLabel(printing, includeVariantAndFinish = true)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CardArtworkFrame(printing.printing.imagePath, card.color, Modifier.width(78.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                PrintingLabel(printing, includeVariantAndFinish = true)
+                            }
+                        }
                         editionContent(printing, onDismiss)
                     }
                 }

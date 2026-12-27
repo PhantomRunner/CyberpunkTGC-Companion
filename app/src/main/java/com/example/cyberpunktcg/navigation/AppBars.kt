@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,8 +65,12 @@ private val navigationTabs = listOf(
 
 // Use the screen title and keep it clear of the status bar and camera cutout.
 @Composable
+internal fun AppTopBar(@StringRes titleResId: Int, showBackButton: Boolean, onBackClick: () -> Unit) =
+    AppTopBar(stringResource(titleResId), showBackButton, onBackClick)
+
+@Composable
 internal fun AppTopBar(
-    @StringRes titleResId: Int,
+    title: String,
     showBackButton: Boolean,
     onBackClick: () -> Unit,
 ) {
@@ -87,7 +94,7 @@ internal fun AppTopBar(
                 }
             }
             Text(
-                text = stringResource(titleResId),
+                text = title,
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 2,
@@ -101,6 +108,7 @@ internal fun AppTopBar(
 @Composable
 internal fun AppBottomBar(
     selectedTab: AppDestination,
+    updateReady: Boolean,
     onTabSelected: (AppDestination) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -117,13 +125,16 @@ internal fun AppBottomBar(
                     .fillMaxWidth(),
             ) {
                 // Use short labels when larger text needs more room.
-                val compactLabels = maxWidth < 340.dp * LocalDensity.current.fontScale
+                val narrow = maxWidth < 290.dp * LocalDensity.current.fontScale
+                val compactLabels = maxWidth < 435.dp * LocalDensity.current.fontScale
                 Row(Modifier.fillMaxWidth().selectableGroup()) {
                     navigationTabs.forEach { tab ->
                         BottomBarItem(
                             tab = tab,
                             selected = selectedTab == tab.destination,
                             compactLabel = compactLabels,
+                            narrow = narrow,
+                            badge = updateReady && tab.destination == AppDestination.Settings,
                             onClick = { onTabSelected(tab.destination) },
                             modifier = Modifier.weight(1f),
                         )
@@ -139,12 +150,16 @@ private fun BottomBarItem(
     tab: NavigationTab,
     selected: Boolean,
     compactLabel: Boolean,
+    narrow: Boolean,
+    badge: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val scanner = tab.destination == AppDestination.Scanner
-    // Scanner opens another Activity. Treat it as a button and the other items as tabs.
+    val label = stringResource(tab.destination.titleResId)
+    val description = if (badge) stringResource(R.string.update_badge, label) else label
+    // Scanner opens a full-screen flow and returns to the current tab.
     val interaction = if (scanner) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
@@ -178,9 +193,15 @@ private fun BottomBarItem(
                 modifier = Modifier.size(21.dp),
                 tint = iconTint,
             )
+            if (badge) Badge(Modifier.align(Alignment.TopEnd))
         }
         Text(
-            text = stringResource(if (compactLabel) tab.shortLabelResId else tab.destination.titleResId),
+            text = when {
+                narrow && tab.destination == AppDestination.Settings -> stringResource(R.string.tiny_settings)
+                compactLabel -> stringResource(tab.shortLabelResId)
+                else -> label
+            },
+            modifier = Modifier.clearAndSetSemantics { contentDescription = description },
             style = if (compactLabel) {
                 MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp)
             } else {

@@ -12,6 +12,10 @@ internal fun calculateCollectionStatistics(printings: List<CollectionPrinting>):
     var totalCards = 0L
     val cardIds = mutableSetOf<String>()
     val printingIds = mutableSetOf<String>()
+    printings.mapNotNull { it.unassigned }.distinctBy { it.cardId }.forEach {
+        totalCards += it.quantity
+        cardIds += it.cardId
+    }
     printings.forEach { printing ->
         if (printing.quantity > 0) {
             totalCards += printing.quantity.toLong()

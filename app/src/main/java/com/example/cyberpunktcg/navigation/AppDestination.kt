@@ -15,7 +15,7 @@ internal enum class AppDestination(val route: String, @get:StringRes val titleRe
     AddCollectionCards("collection/add", R.string.add_cards),
     CardDetails("card_details/{printingId}", R.string.card_details),
     DeckEditor("deck_editor/{deckId}", R.string.deck_editor),
-    DeckCards("deck_cards/{deckId}", R.string.add_cards),
+    DeckCards("deck_cards/{deckId}?side={side}", R.string.add_cards),
     DeckPreview("deck_preview/{deckId}", R.string.deck_preview),
     DeckCardDetails("deck_card_details/{deckId}/{cardId}", R.string.card_details);
 
@@ -38,8 +38,8 @@ internal fun deckEditorRoute(deckId: String): String {
     return "deck_editor/${Uri.encode(deckId)}"
 }
 
-internal fun deckCardsRoute(deckId: String): String {
-    return "deck_cards/${Uri.encode(deckId)}"
+internal fun deckCardsRoute(deckId: String, side: Boolean = false): String {
+    return "deck_cards/${Uri.encode(deckId)}?side=$side"
 }
 
 internal fun deckPreviewRoute(deckId: String): String {

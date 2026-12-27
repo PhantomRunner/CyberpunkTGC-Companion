@@ -4,9 +4,9 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.cyberpunktcg.data.local.collection.CollectionDatabase
-import com.example.cyberpunktcg.data.local.collection.parseCollectionCatalog
+import com.example.cyberpunktcg.data.local.collection.*
 import com.example.cyberpunktcg.data.model.Deck
+import com.example.cyberpunktcg.domain.*
 import com.example.cyberpunktcg.data.model.DeckItem
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -34,6 +34,169 @@ class DeckDatabaseTest {
 
     private fun open(): CollectionDatabase = Room.databaseBuilder(context, CollectionDatabase::class.java, name)
         .build().also { database = it }
+
+    @Test
+    fun localDeckListRoundTripsThroughBackupAndText() = runBlocking {
+        val assets = instrumentation.context.assets
+        if (com.example.cyberpunktcg.BuildConfig.SAMPLE_CATALOG ||
+            assets.list("").orEmpty().none { it == "stack-reference.txt" }) return@runBlocking
+        val list = assets.open("stack-reference.txt").bufferedReader().use { it.readText() }
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(context.assets.open("collection/catalog.json").bufferedReader().use { it.readText() }))
+        val catalog = deckCatalog(dao.allPrintings())
+        fun parse(source: String): Deck {
+            val parsed = com.example.cyberpunktcg.domain.previewDeck(source, catalog.cards, emptyMap(), "fallback")
+            assertTrue(parsed.issues.toString(), parsed.canSave)
+            return parsed.deck
+        }
+        val original = parse(list)
+        assertEquals(list.lineSequence().first().removePrefix("# "), original.name)
+        assertEquals(listOf(3, 40, 7), listOf(original.legendIds.size, original.mainCardCount, original.sideCount))
+        assertEquals(27, original.legendIds.size + original.allItems.size)
+        assertEquals(5, original.sideboard.count { row -> original.items.any { it.cardId == row.cardId } })
+        db.deckDao().insertWithCards(original.copy(id = "test"), 1)
+        db.restoreBackup(db.readBackup(db.exportBackup()))
+        val restored = db.deckDao().allDecks().single().toDeck()
+        val text = com.example.cyberpunktcg.ui.decks.deckShareText(restored, catalog.cards.associateBy { it.id }::get)
+        assertEquals(original, parse(text))
+        assertEquals(list.trim(), text)
+        assertTrue(dao.allPrintings().none { it.quantity != 0 || it.unassigned != null })
+    }
+
+    @Test
+    fun scanResumesAndCommitsOnlyOnceEvenAfterFailure() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        val catalog = deckCatalog(dao.allPrintings())
+        val stack = ScanStack(ScanTarget.NEW, name = "Example", lines = listOf(
+            ScanLine("main", "main-paper", 1), ScanLine("main", quantity = 3)), mode = StockMode.ALL)
+        val bad = stack.copy(lines = stack.lines + ScanLine("main", "missing"))
+        dao.startSession(bad.record())
+        val plan = bad.plan(catalog.cards, emptyMap())
+        assertTrue(runCatching { db.confirmStack(bad, plan, null, null) }.isFailure)
+        assertTrue(db.deckDao().allDecks().isEmpty())
+        assertEquals(0L, calculateCollectionStatistics(dao.allPrintings()).totalCards)
+        assertEquals(1, dao.updateSession(stack.token, stack.record().payload))
+        db.close()
+        val again = open()
+        val resumed = again.collectionDao().session()!!.decodeStack()
+        assertEquals(stack, resumed)
+        val valid = resumed.plan(catalog.cards, emptyMap())
+        again.confirmStack(resumed, valid, null, null)
+        assertTrue(runCatching { again.confirmStack(resumed, valid, null, null) }.isFailure)
+        assertEquals(0, again.collectionDao().updateSession(stack.token, stack.record().payload))
+        assertEquals(3, again.deckDao().allDecks().single().toDeck().mainCardCount)
+        assertEquals(4L, calculateCollectionStatistics(again.collectionDao().allPrintings()).totalCards)
+        assertEquals(null, again.collectionDao().session())
+    }
+
+    @Test
+    fun scanIntoExistingDraftUsesUnknownStockAndRejectsRacingChanges() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.putUnassigned(UnassignedEntity("main", 2))
+        val catalog = deckCatalog(dao.allPrintings())
+        val saved = Deck("a", "Deck", listOf("legend"))
+        val draft = saved.copy(items = listOf(DeckItem("main", 2)), name = "Draft")
+        db.deckDao().insertWithCards(saved, 1)
+        val stack = ScanStack(ScanTarget.SIDE, saved.id, mode = StockMode.MISSING, saved = saved, draft = draft,
+            lines = listOf(ScanLine("main", "main-paper", 2)))
+        dao.startSession(stack.record())
+        assertEquals(stack, dao.session()!!.decodeStack())
+        val result = stack.plan(catalog.cards, catalog.ownedQuantities, draft)
+        assertEquals(1, result.added)
+        assertEquals(1, result.stocked)
+        val newer = saved.copy(name = "Renamed")
+        db.deckDao().saveDeck(newer)
+        assertTrue(runCatching { db.confirmStack(stack, result, saved, draft) }.isFailure)
+        assertEquals(newer, db.deckDao().allDecks().single().toDeck())
+        assertEquals(stack, dao.session()!!.decodeStack())
+        val revised = draft.copy(name = "Renamed")
+        db.confirmStack(stack, stack.plan(catalog.cards, catalog.ownedQuantities, revised), newer, revised)
+        assertEquals(revised.copy(sideboard = listOf(DeckItem("main", 1))), db.deckDao().allDecks().single().toDeck())
+        assertEquals(3, deckCatalog(dao.allPrintings()).ownedQuantities["main"])
+    }
+
+    @Test
+    fun unknownEditionAndSideboardRoundTripWithoutDoubleCounting() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.putUnassigned(UnassignedEntity("main", 3))
+        val deck = Deck("a", "Deck", listOf("legend"), listOf(DeckItem("main", 2)), listOf(DeckItem("main", 1)))
+        db.deckDao().insertWithCards(deck, 1)
+        val bytes = db.exportBackup()
+        assertTrue(dao.assign("main", "main-paper", 2))
+        assertTrue(!dao.assign("main", "missing", 1))
+        assertTrue(!dao.assign("main", "main-paper", 2))
+        val left = dao.unassignedCount("main") ?: 0
+        assertTrue(dao.restoreUnassigned("main", 1))
+        assertEquals(left + 1, dao.unassignedCount("main"))
+        assertTrue(dao.assign("main", null, 1))
+        assertEquals(left, dao.unassignedCount("main") ?: 0)
+        assertEquals(1, dao.unassignedCount("main"))
+        assertEquals(CollectionStatistics(3, 1, 1), calculateCollectionStatistics(dao.allPrintings()))
+        assertEquals(3, deckCatalog(dao.allPrintings()).ownedQuantities["main"])
+        dao.startSession(ScanSessionEntity("pending", "local"))
+        db.restoreBackup(db.readBackup(bytes))
+        assertEquals(null, dao.session())
+        assertEquals(bytes.decodeToString(), db.exportBackup().decodeToString())
+        assertEquals(deck.sideboard, db.deckDao().allDecks().single().toDeck().sideboard)
+        val json = JSONObject(bytes.decodeToString())
+        val row = json.getJSONArray("decks").getJSONObject(0)
+        row.getJSONArray("sideboard").getJSONObject(0).put("quantity", 2)
+        assertTrue(runCatching { db.readBackup(json.toString().encodeToByteArray()) }.isFailure)
+        row.remove("sideboard")
+        json.put("version", 1).remove("unassigned")
+        db.restoreBackup(db.readBackup(json.toString().encodeToByteArray()))
+        assertTrue(db.deckDao().allDecks().single().sideboard.isEmpty())
+        assertTrue(dao.unassigned().isEmpty())
+    }
+
+    @Test
+    fun backupRestoresExactEditionsAndRollsBackOnFailure() = runBlocking {
+        val db = open()
+        val dao = db.collectionDao()
+        dao.importCatalog(parseCollectionCatalog(SAMPLE_CATALOG))
+        dao.changeQuantity("main-paper", 1)
+        dao.changeQuantity("main-foil", 3)
+        val deck = Deck("a", "Deck", listOf("legend"), listOf(DeckItem("main", 2)))
+        db.deckDao().insertWithCards(deck, 1)
+        val bytes = db.exportBackup()
+        dao.changeQuantity("main-paper", -1)
+        db.deckDao().deleteDeck("a")
+        db.restoreBackup(db.readBackup(bytes))
+        assertEquals(bytes.decodeToString(), db.exportBackup().decodeToString())
+        assertTrue(runCatching { db.readBackup(bytes.decodeToString().replace("main-paper", "gone").encodeToByteArray()) }
+            .exceptionOrNull() is MissingBackupCard)
+        assertTrue(runCatching { db.readBackup("{}".encodeToByteArray()) }.isFailure)
+        val broken = PlayerBackup(emptyList(), listOf(deck.copy(legendIds = listOf("bad-id"))))
+        assertTrue(runCatching { db.restoreBackup(broken) }.isFailure)
+        assertEquals(bytes.decodeToString(), db.exportBackup().decodeToString())
+    }
+
+    @Test
+    fun downloadedCatalogSurvivesRestartAndRejectsRelabeledPrintings() = runBlocking {
+        val db = open()
+        val old = parseCollectionCatalog(SAMPLE_CATALOG)
+        val dao = db.collectionDao()
+        dao.loadBundledCatalog { SAMPLE_CATALOG.encodeToByteArray() }
+        dao.changeQuantity("main-foil", 3)
+        val expanded = old.copy(printings = old.printings + old.printings.last().copy(id = "new"))
+        dao.applyUpdate(expanded, "new")
+        assertTrue(runCatching { dao.applyUpdate(old, "older") }.isFailure)
+        val swapped = expanded.copy(printings = expanded.printings.map {
+            if (it.id == "main-foil") it.copy(cardId = "legend") else it
+        })
+        assertTrue(runCatching { dao.applyUpdate(swapped, "bad") }.isFailure)
+        db.close()
+        val reopened = open().collectionDao()
+        assertTrue("new" in reopened.loadBundledCatalog { SAMPLE_CATALOG.encodeToByteArray() }!!)
+        assertEquals(3, reopened.allPrintings().first { it.printing.id == "main-foil" }.quantity)
+    }
 
     @Test
     fun savedDeckSurvivesReimportOwnershipRemovalAndReopen() = runBlocking {

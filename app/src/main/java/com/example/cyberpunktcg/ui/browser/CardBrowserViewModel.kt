@@ -1,5 +1,7 @@
 package com.example.cyberpunktcg.ui.browser
 
+import com.example.cyberpunktcg.domain.*
+import com.example.cyberpunktcg.data.model.Card
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,9 +56,15 @@ internal class CardBrowserViewModel(private val savedStateHandle: SavedStateHand
     }
 
     // Filter the list shown on the screen. Leave the original list as it is.
-    fun <T : BrowsableCard> visibleCards(cards: List<T>): List<T> = sortCards(
-        filterCards(cards, uiState), uiState.sortField, uiState.sortDirection,
-    )
+    fun <T : BrowsableCard> visibleCards(
+        cards: List<T>,
+        matchesEdition: (T, String) -> Boolean = { _, _ -> false },
+    ): List<T> = sortCards(
+        filterCards(cards, uiState, matchesEdition), uiState.sortField, uiState.sortDirection,
+    ).let { sorted ->
+        val q = uiState.query.trim()
+        if (q.isCardNumber()) sorted.sortedBy { (it as? Card)?.numberRankFor(q) ?: 0 } else sorted
+    }
 
     // Keep these keys. Each screen that owns a browser has its own SavedStateHandle.
     private companion object {

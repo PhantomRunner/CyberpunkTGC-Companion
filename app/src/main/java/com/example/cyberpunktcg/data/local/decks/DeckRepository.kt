@@ -32,33 +32,14 @@ internal class RoomDeckRepository(
     override val decks = dao.observeDecks().map { decks -> decks.map { it.toDeck() } }
     // A deck uses one ID for all editions of a card. Pick an edition with art for the preview
     // if there is one.
-    override val catalog = collection.printings.map { printings ->
-        val byCard = printings.groupBy { it.card.id }
-        val cards = byCard.values.map { editions ->
-            val representative = editions.firstOrNull { it.printing.imagePath != null } ?: editions.first()
-            val card = representative.card
-            Card(
-                id = card.id, name = card.name, subtitle = card.subtitle, type = card.type, color = card.color,
-                cost = card.cost, power = card.power, ram = card.ram, unitTypes = card.unitTypes,
-                description = "", powerLabel = card.powerLabel, eddies = card.eddies,
-                imagePath = representative.printing.imagePath,
-            )
-        }
-        // Add up copies from every edition to see whether the player can use another copy.
-        val quantities = byCard.mapValues { (_, editions) ->
-            editions.sumOf { it.quantity.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        }
-        DeckCatalog(cards, quantities)
-    }
+    override val catalog = collection.printings.map(::deckCatalog)
 
     override suspend fun loadCatalog() {
         collection.loadCatalog()
     }
 
-    // Set the time only when the deck is created. Renaming it should not make it look new on
-    // Home.
     override suspend fun createDeck(deck: Deck) {
-        dao.createDeck(DeckEntity(deck.id, deck.name, System.currentTimeMillis()))
+        dao.insertWithCards(deck, System.currentTimeMillis())
     }
 
     override suspend fun saveDeck(deck: Deck): Boolean = dao.saveDeck(deck)
@@ -66,4 +47,24 @@ internal class RoomDeckRepository(
     override suspend fun deleteDeck(deckId: String) {
         dao.deleteDeck(deckId)
     }
+}
+
+internal fun deckCatalog(printings: List<com.example.cyberpunktcg.data.local.collection.CollectionPrinting>): DeckCatalog {
+    val byCard = printings.groupBy { it.card.id }
+    val cards = byCard.values.map { editions ->
+        val representative = editions.firstOrNull { it.printing.imagePath != null } ?: editions.first()
+        val card = representative.card
+        Card(
+            id = card.id, name = card.name, subtitle = card.subtitle, type = card.type, color = card.color,
+            cost = card.cost, power = card.power, ram = card.ram, unitTypes = card.unitTypes,
+            description = card.description, powerLabel = card.powerLabel, eddies = card.eddies,
+            imagePath = representative.printing.imagePath,
+            numbers = editions.map { it.printing.collectorNumber },
+        )
+    }
+    // Add up copies from every edition to see whether the player can use another copy.
+    val quantities = byCard.mapValues { (_, editions) ->
+        (editions.sumOf { it.quantity.toLong() } + (editions.first().unassigned?.quantity ?: 0)).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
+    return DeckCatalog(cards, quantities)
 }

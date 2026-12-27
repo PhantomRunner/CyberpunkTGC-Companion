@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.collection
 
+import com.example.cyberpunktcg.domain.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,8 @@ internal fun CollectionScreen(
     onOwnedOnlyChange: (Boolean) -> Unit,
     onOpenPrinting: (String) -> Unit,
     onChangeQuantity: (String, Int) -> Unit,
+    onAssign: (String, String?, Int) -> Unit,
+    onRestoreUnassigned: (String, Int) -> Unit,
     onRetry: () -> Unit,
 ) {
     val grids = rememberSaveableStateHolder()
@@ -58,15 +61,14 @@ internal fun CollectionScreen(
                 colors = segmentColors,
             ) { Text(stringResource(R.string.collection_owned)) }
         }
+        PendingEditions(state, onAssign, onRestoreUnassigned)
         Box(Modifier.weight(1f)) {
             // Save each grid by tab so switching tabs keeps their scroll positions apart.
             grids.SaveableStateProvider(ownedOnly) {
                 if (ownedOnly) {
                     OwnedCards(state, browser, onOpenPrinting, onChangeQuantity, onRetry)
                 } else {
-                    CatalogBrowser(state, browser, onRetry) { printing, _ ->
-                        OwnedQuantityControls(printing, onChangeQuantity)
-                    }
+                    CatalogBrowser(state, browser, onRetry, onOpenPrinting)
                 }
             }
         }
@@ -93,7 +95,7 @@ private fun OwnedCards(
     }
     val owned = remember(printings) { printings.filter { it.quantity > 0 }.groupBy { it.card.id } }
     if (owned.isEmpty()) {
-        CollectionMessage(stringResource(R.string.stash_empty)) {
+        CollectionMessage(stringResource(if (printings.any { it.unassigned != null }) R.string.only_unassigned else R.string.stash_empty)) {
             if (state.saveFailed) QuantitySaveError()
         }
         return
@@ -103,8 +105,9 @@ private fun OwnedCards(
     val browserState = browser.uiState
     // Update the list when counts change, even if the filters stay the same.
     val visible = remember(owned, browser, browserState) {
-        browser.visibleCards(owned.values.map { it.first().card })
-            .flatMap { owned.getValue(it.id) }
+        browser.visibleCards(owned.values.map { it.first().card }) { card, query ->
+            owned.getValue(card.id).any { if (query.isCardNumber()) it.printing.collectorNumber.numberRank(query) < 2 else it.printing.id.equals(query, true) }
+        }.flatMap { owned.getValue(it.id) }.searchNumbers(browserState.query.trim())
     }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -124,6 +127,7 @@ private fun OwnedCards(
         ) { printing ->
             CollectionCardPreview(
                 printing = printing,
+                place = "owned/${printing.printing.id}",
                 onClick = {
                     keyboard?.hide()
                     focusManager.clearFocus()

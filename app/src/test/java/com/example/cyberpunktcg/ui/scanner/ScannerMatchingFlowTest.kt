@@ -166,6 +166,32 @@ class ScannerMatchingFlowTest {
         assertNull(scanner.uiState.photoFile)
     }
 
+    @Test
+    fun liveResultsPauseOnMatchAndOneConfirmationSavesAllCopiesOnce() = runTest {
+        val writes = mutableListOf<Int>()
+        val scanner = ScannerViewModel(
+            photoDirectory = temporaryFolder.newFolder(), recognizeText = { error("Live frames need no file") },
+            loadCatalog = { ActiveCatalog.Ready(listOf(standard)) },
+            matchingDispatcher = Dispatchers.Main, addOwnedCopy = { _, count -> writes.add(count) },
+        )
+        store.put("scanner", scanner)
+        scanner.prepare()
+        scanner.setLive(true)
+        scanner.liveFrame(recognizedText)
+        runCurrent()
+        scanner.liveFrame("another card")
+        scanner.selectSuggestedCard(results(scanner).single().card.id)
+        scanner.setCount(3)
+        scanner.confirmPrinting()
+        scanner.confirmPrinting()
+        scanner.liveFrame(recognizedText)
+        runCurrent()
+        assertEquals(listOf(3), writes)
+        assertEquals(ManualAddState.Added(standard, 3), scanner.manualAddState)
+        scanner.scanAnother()
+        assertEquals(ScannerMatchState.Idle, scanner.uiState.matchState)
+    }
+
     private fun results(scanner: ScannerViewModel): List<ScannerCardMatch> =
         (scanner.uiState.matchState as ScannerMatchState.Results).cards
 
@@ -185,7 +211,7 @@ class ScannerMatchingFlowTest {
             recognizeText = recognizeText,
             loadCatalog = loadCatalog,
             matchingDispatcher = Dispatchers.Main,
-            addOwnedCopy = addOwnedCopy,
+            addOwnedCopy = { id, _ -> addOwnedCopy(id) },
         )
         store.put("scanner", scanner)
         scanner.prepare()

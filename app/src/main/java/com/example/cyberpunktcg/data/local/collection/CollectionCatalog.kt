@@ -15,6 +15,7 @@ internal data class CollectionCatalog(
 // Check the file version and make sure each edition points to a known card and set.
 internal fun parseCollectionCatalog(json: String): CollectionCatalog {
     val catalog = JSONObject(json)
+    if (catalog.optString("version") == "v1") return parseDeckodex(catalog)
     require(catalog.getInt("version") == 1) { "Unsupported collection catalog version" }
 
     val sets = catalog.getJSONArray("sets").mapObjects { set ->
@@ -68,14 +69,14 @@ internal fun parseCollectionCatalog(json: String): CollectionCatalog {
 private fun <T> JSONArray.mapObjects(read: (JSONObject) -> T): List<T> =
     List(length()) { read(getJSONObject(it)) }
 
-private fun JSONObject.requiredString(key: String): String = getString(key).also {
+internal fun JSONObject.requiredString(key: String): String = getString(key).also {
     require(!isNull(key) && it.isNotBlank()) { "Missing catalog field $key" }
 }
 
-private fun JSONObject.optionalString(key: String): String? =
+internal fun JSONObject.optionalString(key: String): String? =
     if (isNull(key)) null else getString(key).takeIf { it.isNotBlank() }
 
 // Keep missing stats empty. A card can have a real stat of zero.
-private fun JSONObject.stat(key: String): Int? = if (isNull(key)) null else getInt(key).also {
+internal fun JSONObject.stat(key: String): Int? = if (isNull(key)) null else getInt(key).also {
     require(it >= 0) { "Negative catalog stat $key" }
 }

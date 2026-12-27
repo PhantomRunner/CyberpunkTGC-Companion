@@ -1,5 +1,8 @@
 package com.example.cyberpunktcg.ui.decks
 
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.cyberpunktcg.domain.*
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +46,8 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.model.Card
 import com.example.cyberpunktcg.ui.components.CardArtworkFrame
+import com.example.cyberpunktcg.ui.components.cardAnchor
+import com.example.cyberpunktcg.ui.components.rememberCardOpener
 import com.example.cyberpunktcg.ui.components.LegendArtworkPreview
 import com.example.cyberpunktcg.ui.components.cardStat
 import com.example.cyberpunktcg.ui.theme.LegacyNavigationBarScrim
@@ -60,6 +65,8 @@ internal fun DeckEditorLegends(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         selectedLegends.forEach { legend ->
             key(legend.id) {
+                val place = "legend/${legend.id}"
+                val (focus, open) = rememberCardOpener(place) { onOpenCard(legend.id) }
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = MaterialTheme.shapes.medium,
@@ -69,12 +76,13 @@ internal fun DeckEditorLegends(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable(role = Role.Button, onClick = { onOpenCard(legend.id) })
+                                .then(focus)
+                                .clickable(role = Role.Button, onClick = open)
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CardArtworkFrame(legend.imagePath, legend.color, Modifier.width(40.dp))
+                            CardArtworkFrame(legend.imagePath, legend.color, Modifier.cardAnchor(place).width(40.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(legend.name, style = MaterialTheme.typography.titleSmall)
                                 Text(
@@ -111,11 +119,13 @@ internal fun DeckEditorLegends(
     }
 }
 
-// List only owned Legends. The editor checks for a free slot and a name not already used.
+// The editor checks for an empty slot and a distinct name.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeckEditorLegendPicker(
-    ownedLegends: List<Card>,
+    choices: List<Card>,
+    onlyOwned: Boolean,
+    onToggleOwned: () -> Unit,
     ownedQuantity: (String) -> Int,
     canAddLegend: (String) -> Boolean,
     onSelectLegend: (String) -> Unit,
@@ -133,6 +143,12 @@ internal fun DeckEditorLegendPicker(
                 (view.parent as? DialogWindowProvider)?.window?.navigationBarColor = LegacyNavigationBarScrim.toArgb()
             }
         }
+        var query by rememberSaveable { mutableStateOf("") }
+        val term = query.trim()
+        val filtered = if (term.isCardNumber()) choices.filter { it.numberRankFor(term) < 2 }
+            .sortedBy { it.numberRankFor(term) } else choices.filter {
+                (it.name + ": " + it.subtitle).contains(term, true)
+            }
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(136.dp * fontScale),
@@ -144,6 +160,11 @@ internal fun DeckEditorLegendPicker(
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.choose_legend), style = MaterialTheme.typography.titleLarge)
+                    androidx.compose.material3.OutlinedTextField(
+                        query, { query = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.search_by_name)) }, modifier = Modifier.fillMaxWidth(),
+                    )
+                    OwnedFilter(onlyOwned, onToggleOwned)
                     Text(
                         stringResource(R.string.legend_selection_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -151,12 +172,12 @@ internal fun DeckEditorLegendPicker(
                     )
                 }
             }
-            if (ownedLegends.isEmpty()) {
+            if (filtered.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(stringResource(R.string.deck_no_owned_legends))
                 }
             }
-            items(ownedLegends, key = { "legend_${it.id}" }) { legend ->
+            items(filtered, key = { "legend_${it.id}" }) { legend ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     LegendArtworkPreview(legend)
                     Text(stringResource(R.string.card_ram, legend.ram.cardStat()), style = MaterialTheme.typography.labelMedium)
@@ -176,4 +197,14 @@ internal fun DeckEditorLegendPicker(
             }
         }
     }
+}
+
+@Composable
+internal fun OwnedFilter(selected: Boolean, toggle: () -> Unit) {
+    androidx.compose.material3.FilterChip(
+        selected = selected, onClick = toggle, label = {
+            Text(stringResource(R.string.only_owned))
+        },
+        leadingIcon = if (selected) ({ Text("✓") }) else null,
+    )
 }

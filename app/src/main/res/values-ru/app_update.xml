@@ -1,0 +1,22 @@
+<resources>
+    <string name="updates">Обновления приложения</string>
+    <string name="updates_auto_on">Автоматически</string>
+    <string name="updates_auto_off">Вручную</string>
+    <string name="update_automatic">Обновлять автоматически</string>
+    <string name="update_automatic_hint">Раз в день проверяет GitHub по Wi-Fi и ставит новую версию, когда приложение закрыто. На Android 7–11 установку нужно подтвердить.</string>
+    <string name="update_installed">Установлена версия %1$s</string>
+    <string name="update_checking">Проверка…</string>
+    <string name="update_current">Версия %1$s — последняя</string>
+    <string name="update_downloading">Загрузка версии %1$s…</string>
+    <string name="update_ready">Версия %1$s готова к установке</string>
+    <string name="update_installing">Установка версии %1$s…</string>
+    <string name="update_no_connection">Нет связи с GitHub. Проверьте подключение и повторите.</string>
+    <string name="update_rejected">Версия %1$s не может заменить текущую: не совпадает подпись или номер сборки.</string>
+    <string name="update_failed">Обновление не установлено. Проверьте свободное место и повторите.</string>
+    <string name="update_save_deck">Сначала сохраните или отмените правки колоды: при установке приложение перезапустится.</string>
+    <string name="update_check">Проверить обновления</string>
+    <string name="update_install">Установить</string>
+    <string name="update_test_build">Тестовые сборки не обновляются с GitHub.</string>
+    <string name="update_badge">%1$s, обновление готово</string>
+    <string name="privacy_updates">При проверке обновлений приложение подключается к GitHub. Данные о коллекции и колодах не передаются. Автоматическую проверку можно отключить в разделе «Обновления приложения».</string>
+</resources>

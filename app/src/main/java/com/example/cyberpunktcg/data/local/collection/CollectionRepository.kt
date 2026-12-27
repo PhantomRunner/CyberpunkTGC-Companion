@@ -18,6 +18,7 @@ internal class CollectionRepository(
     private val assets = context.applicationContext.assets
 
     val printings = dao.observePrintings()
+    val imports = dao.observeImport()
     // Count cards off the main thread. Send Home a new total only when the numbers change.
     val statistics = printings.map(::calculateCollectionStatistics)
         .distinctUntilChanged()
@@ -34,6 +35,10 @@ internal class CollectionRepository(
             input.use { it.readBytes() }
         }
     }
+
+    suspend fun assign(cardId: String, printingId: String?, quantity: Int) = dao.assign(cardId, printingId, quantity)
+
+    suspend fun restoreUnassigned(cardId: String, quantity: Int) = dao.restoreUnassigned(cardId, quantity)
 
     suspend fun changeQuantity(printingId: String, delta: Int): Boolean =
         dao.changeQuantity(printingId, delta)

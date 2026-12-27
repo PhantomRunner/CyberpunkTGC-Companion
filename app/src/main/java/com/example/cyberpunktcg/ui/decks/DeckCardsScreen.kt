@@ -33,12 +33,15 @@ import com.example.cyberpunktcg.ui.components.CardArtworkFrame
 import com.example.cyberpunktcg.ui.components.CardBrowserStats
 import com.example.cyberpunktcg.ui.components.labelResId
 
-// Show owned Main cards and cards already in the draft. The editor checks what can be added.
+// Browse compatible Main cards independently of the collection.
 @Composable
 internal fun DeckCardsScreen(
     deck: Deck?,
+    side: Boolean,
     validation: DeckValidation?,
     cards: List<Card>,
+    onlyOwned: Boolean,
+    onToggleOwned: () -> Unit,
     state: CardBrowserState,
     onQueryChange: (String) -> Unit,
     onTypesChange: (Set<CardType>) -> Unit,
@@ -83,13 +86,14 @@ internal fun DeckCardsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            stringResource(R.string.deck_main_count, deck.mainCardCount),
+                            if (side) stringResource(R.string.side_count, deck.sideCount) else stringResource(R.string.deck_main_count, deck.mainCardCount),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         if (validation != null) DeckAllowedColorsText(validation)
                     }
+                    OwnedFilter(onlyOwned, onToggleOwned)
                     Text(
-                        stringResource(R.string.deck_cards_hint),
+                        stringResource(if (deck.legendIds.size == 3) R.string.auto_compatible else R.string.deck_cards_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -98,7 +102,7 @@ internal fun DeckCardsScreen(
         },
         cardContent = { card ->
             // Show how many copies are in the draft next to how many the player owns.
-            val quantity = deck.items.firstOrNull { it.cardId == card.id }?.quantity ?: 0
+            val quantity = (if (side) deck.sideboard else deck.items).firstOrNull { it.cardId == card.id }?.quantity ?: 0
             val addLabel = stringResource(R.string.add_card_copy, card.name)
             val removeLabel = stringResource(R.string.remove_card_copy, card.name)
             Surface(
@@ -112,7 +116,7 @@ internal fun DeckCardsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            stringResource(R.string.deck_card_copies, quantity),
+                            stringResource(R.string.section_total, quantity, deck.allItems.filter { it.cardId == card.id }.sumOf { it.quantity }),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (quantity > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -130,7 +134,10 @@ internal fun DeckCardsScreen(
                             Icon(painterResource(R.drawable.ic_add), contentDescription = addLabel)
                         }
                     }
-                    if (validation != null && card.color !in validation.allowedColors) {
+                    if (card.ram == null || (validation != null && validation.ramLimits[card.color] == null)) {
+                        Text(stringResource(R.string.ram_unchecked), style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (validation != null && validation.allowedColors.isNotEmpty() && card.color !in validation.allowedColors) {
                         CardColorWarningText(card)
                     }
                     validation?.ramWarnings?.firstOrNull { it.cardId == card.id }?.let { warning ->

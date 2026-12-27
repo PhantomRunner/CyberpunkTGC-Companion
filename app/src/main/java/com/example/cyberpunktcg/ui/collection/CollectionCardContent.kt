@@ -1,5 +1,6 @@
 package com.example.cyberpunktcg.ui.collection
 
+import com.example.cyberpunktcg.domain.printedNumber
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -25,6 +26,7 @@ import com.example.cyberpunktcg.R
 import com.example.cyberpunktcg.data.local.collection.CollectionPrinting
 import com.example.cyberpunktcg.ui.components.CardBrowserPreview
 import com.example.cyberpunktcg.ui.components.CardDetailsContent
+import com.example.cyberpunktcg.ui.components.LocalUndo
 
 // Show this edition's art in the shared tile. Owned can add count buttons below it.
 @Composable
@@ -32,6 +34,7 @@ internal fun CollectionCardPreview(
     printing: CollectionPrinting,
     onClick: () -> Unit,
     actionLabel: String? = null,
+    place: String? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
     val card = printing.card
@@ -42,13 +45,18 @@ internal fun CollectionCardPreview(
         powerLabel = card.powerLabel,
         onClick = onClick,
         actionLabel = actionLabel,
+        place = place,
         footer = footer,
     )
 }
 
-// Show which edition is open and how many copies the user owns.
+// Show which edition is open. The user can change how many copies they own here.
 @Composable
-internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
+internal fun CollectionCardDetailsScreen(
+    printing: CollectionPrinting?,
+    saveFailed: Boolean,
+    onChangeQuantity: (String, Int) -> Unit,
+) {
     if (printing == null) {
         CollectionMessage(stringResource(R.string.card_not_found))
         return
@@ -56,6 +64,7 @@ internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
     val card = printing.card
     CardDetailsContent(
         card = card,
+        description = card.description,
         subtitle = card.subtitle,
         imagePath = printing.printing.imagePath,
         powerLabel = card.powerLabel,
@@ -63,7 +72,8 @@ internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
         showsSell = card.eddies == true,
         editionContent = {
             PrintingLabel(printing, includeVariantAndFinish = true)
-            Text(stringResource(R.string.collection_owned_count, printing.quantity))
+            OwnedQuantityControls(printing, onChangeQuantity)
+            if (saveFailed) QuantitySaveError()
         },
     )
 }
@@ -73,19 +83,18 @@ internal fun CollectionCardDetailsScreen(printing: CollectionPrinting?) {
 @Composable
 internal fun PrintingLabel(
     printing: CollectionPrinting,
-    includeVariantAndFinish: Boolean = false,
     modifier: Modifier = Modifier,
+    includeVariantAndFinish: Boolean = false,
 ) {
     Text(
-        stringResource(R.string.collection_printing_label, printing.cardSet.name, printing.printing.collectorNumber),
+        stringResource(R.string.collection_printing_label, printing.cardSet.name, printing.printing.collectorNumber.printedNumber()),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
     if (includeVariantAndFinish) {
-        val unknown = stringResource(R.string.collection_unknown_value)
-        Text(stringResource(R.string.collection_variant, printing.printing.variant ?: unknown))
-        Text(stringResource(R.string.collection_finish, printing.printing.finish ?: unknown))
+        printing.printing.variant?.let { Text(stringResource(R.string.collection_variant, it)) }
+        printing.printing.finish?.let { Text(stringResource(R.string.collection_finish, it)) }
     }
 }
 
@@ -94,6 +103,7 @@ internal fun PrintingLabel(
 internal fun OwnedQuantityControls(printing: CollectionPrinting, onChangeQuantity: (String, Int) -> Unit) {
     val removeLabel = stringResource(R.string.remove_card_copy, printing.card.name)
     val addLabel = stringResource(R.string.add_card_copy, printing.card.name)
+    val undo = LocalUndo.current
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -106,7 +116,13 @@ internal fun OwnedQuantityControls(printing: CollectionPrinting, onChangeQuantit
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             OutlinedIconButton(
-                onClick = { onChangeQuantity(printing.printing.id, -1) },
+                onClick = {
+                    onChangeQuantity(printing.printing.id, -1)
+                    // The last copy takes its tile out of Owned together with the plus button.
+                    if (printing.quantity == 1) {
+                        undo?.removed(printing.printing.id, printing.card.name) { onChangeQuantity(printing.printing.id, 1) }
+                    }
+                },
                 enabled = printing.quantity > 0,
             ) {
                 Icon(painterResource(R.drawable.ic_remove), contentDescription = removeLabel)
